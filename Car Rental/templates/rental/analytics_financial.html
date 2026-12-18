@@ -1,0 +1,105 @@
+{% extends "base_dashboard.html" %}
+{% load static %}
+
+{% block title %}Financial Analytics | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Financial <span>Analytics</span></h1>
+    <p>Received revenue (based on completed payments), payment methods, and outstanding balances.</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="GET">
+    <div class="filter-grid">
+      <div class="form-group"><label for="start_date">From Date</label><input type="date" id="start_date" name="start_date" value="{{ filters.start_date_str }}" /></div>
+      <div class="form-group"><label for="end_date">To Date</label><input type="date" id="end_date" name="end_date" value="{{ filters.end_date_str }}" /></div>
+      <div class="form-group">
+        <label for="office">Office</label>
+        <select id="office" name="office">
+          <option value="">All Offices</option>
+          {% for o in filters.offices %}<option value="{{ o.office_id }}" {% if filters.office_id == o.office_id|stringformat:"s" %}selected{% endif %}>{{ o.office_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="payment_method">Payment Method</label>
+        <select id="payment_method" name="payment_method">
+          <option value="">All Methods</option>
+          <option value="Cash" {% if filters.payment_method == "Cash" %}selected{% endif %}>Cash</option>
+          <option value="Card" {% if filters.payment_method == "Card" %}selected{% endif %}>Card</option>
+          <option value="Online" {% if filters.payment_method == "Online" %}selected{% endif %}>Online</option>
+        </select>
+      </div>
+      <div class="form-actions" style="margin-top:0;justify-content:flex-start;">
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'financial_analytics' %}" class="btn btn-secondary btn-sm">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="kpi-grid-bi">
+  <div class="kpi-card-bi"><span class="stat-label">Received Revenue</span><div class="stat-value">EGP {{ total_received|floatformat:2 }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Pending Online</span><div class="stat-value" style="color: var(--warning-text);">EGP {{ pending_amount|floatformat:2 }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Outstanding Balance</span><div class="stat-value" style="color: var(--danger-text);">EGP {{ total_outstanding|floatformat:2 }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Completed Payments</span><div class="stat-value">{{ completed_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Average Payment Value</span><div class="stat-value">EGP {{ avg_payment|floatformat:2 }}</div></div>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-card"><div class="chart-card-header"><h3>Monthly Received Revenue</h3></div><div class="chart-wrap"><canvas id="chartMonthly"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Daily Revenue (Last 30 Active Days)</h3></div><div class="chart-wrap"><canvas id="chartDaily"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Revenue by Office</h3></div><div class="chart-wrap"><canvas id="chartOffice"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Paid vs Outstanding</h3></div><div class="chart-wrap"><canvas id="chartPaidOut"></canvas></div></div>
+</div>
+
+<div class="charts-grid">
+  <div class="card" style="margin-bottom:0;">
+    <div class="card-header"><h2>Revenue by Payment Method</h2></div>
+    <div class="table-container" style="border:none;">
+      <table class="data-table" style="min-width:360px;">
+        <thead><tr><th>Method</th><th>Transactions</th><th>Total Received</th></tr></thead>
+        <tbody>
+          {% for row in rev_by_method %}
+          <tr><td>{{ row.payment_method }}</td><td>{{ row.cnt }}</td><td style="color:var(--gold-light);">EGP {{ row.total|floatformat:2 }}</td></tr>
+          {% empty %}
+          <tr><td colspan="3"><div class="empty-state" style="padding:20px;"><p style="margin:0;">No completed payments match the filter.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0;">
+    <div class="card-header"><h2>Yearly Revenue Summary</h2></div>
+    <div class="table-container" style="border:none;">
+      <table class="data-table" style="min-width:320px;">
+        <thead><tr><th>Year</th><th>Received Revenue</th></tr></thead>
+        <tbody>
+          {% for yr, amt in yearly_rows %}
+          <tr><td>{{ yr }}</td><td style="color:var(--gold-light);">EGP {{ amt|floatformat:2 }}</td></tr>
+          {% empty %}
+          <tr><td colspan="2"><div class="empty-state" style="padding:20px;"><p style="margin:0;">No yearly revenue data available.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/bi_charts.js' %}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const d = {{ charts_json|safe }};
+    LuxuryBI.renderLine("chartMonthly", d.monthlyLabels, d.monthlyRevenue, "Monthly Revenue (EGP)");
+    LuxuryBI.renderBar("chartDaily", d.dailyLabels, d.dailyRevenue, "Daily Revenue (EGP)");
+    LuxuryBI.renderBar("chartOffice", d.officeLabels, d.officeRevenue, "Office Revenue (EGP)");
+    LuxuryBI.renderDoughnut("chartPaidOut", ["Received (Completed)", "Outstanding Balance"], d.paidVsOutstanding);
+  });
+</script>
+{% endblock %}

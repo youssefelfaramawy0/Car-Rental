@@ -1,0 +1,91 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Admin Profile | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Admin <span>Profile</span></h1>
+    <p>Manage your administrator information and security settings.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-outline btn-sm" id="toggleEditProfileBtn">Edit Profile</button>
+    <a href="{% url 'change_password' %}" class="btn btn-primary btn-sm">Change Password</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Account Details</h2>
+    <p>Registered administrator information.</p>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item"><span class="info-label">Full Name</span><span class="info-value">{{ admin.full_name }}</span></div>
+    <div class="info-item"><span class="info-label">Email Address</span><span class="info-value">{{ admin.email }}</span></div>
+    <div class="info-item"><span class="info-label">Phone Number</span><span class="info-value">{{ admin.phone_number }}</span></div>
+    <div class="info-item"><span class="info-label">Address</span><span class="info-value">{{ admin.address|default:"Not provided" }}</span></div>
+    <div class="info-item"><span class="info-label">Role</span><span class="info-value">{{ admin.role }}</span></div>
+    <div class="info-item">
+      <span class="info-label">Account Status</span>
+      <span class="info-value">{% if admin.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-disabled">Disabled</span>{% endif %}</span>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="editProfileCard" style="display: none;">
+  <div class="card-header">
+    <h2>Edit Profile</h2>
+    <p>Update your personal contact details.</p>
+  </div>
+
+  <form method="POST" action="{% url 'update_admin_profile' %}">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" value="{{ admin.full_name }}" maxlength="100" required />
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" value="{{ admin.email }}" maxlength="100" required />
+      </div>
+      <div class="form-group">
+        <label for="phone_number">Phone Number</label>
+        <input type="tel" id="phone_number" name="phone_number" value="{{ admin.phone_number }}" pattern="01[0125][0-9]{8}" maxlength="11" required />
+      </div>
+      <div class="form-group">
+        <label for="address">Address</label>
+        <input type="text" id="address" name="address" value="{{ admin.address|default:'' }}" maxlength="255" />
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" id="cancelEditProfileBtn">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggleBtn = document.getElementById("toggleEditProfileBtn");
+    const cancelBtn = document.getElementById("cancelEditProfileBtn");
+    const editCard = document.getElementById("editProfileCard");
+    if (toggleBtn && editCard) {
+      toggleBtn.addEventListener("click", function () {
+        const hidden = editCard.style.display === "none";
+        editCard.style.display = hidden ? "block" : "none";
+        if (hidden) editCard.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+    if (cancelBtn && editCard) {
+      cancelBtn.addEventListener("click", function () {
+        editCard.style.display = "none";
+      });
+    }
+  });
+</script>
+{% endblock %}

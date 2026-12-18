@@ -1,0 +1,65 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Manage Offices | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+    <div>
+      <h1>Manage <span>Offices</span></h1>
+      <p>View all company branches, add new offices, update details, or remove unused branches.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{% url 'add_office' %}" class="btn btn-primary">+ Add New Office</a>
+      <a href="{% url 'admin_dashboard' %}" class="btn btn-outline">← Dashboard</a>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Office Name</th>
+          <th>City</th>
+          <th>Address</th>
+          <th>Phone Number</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for office in offices %}
+        <tr>
+          <td>#{{ office.office_id }}</td>
+          <td><strong>{{ office.office_name }}</strong></td>
+          <td>{{ office.city }}</td>
+          <td>{{ office.address }}</td>
+          <td>{{ office.phone_number }}</td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'edit_office' office.office_id %}" class="btn btn-success btn-sm">Edit</a>
+              <form
+                method="POST"
+                action="{% url 'delete_office' office.office_id %}"
+                data-confirm="Are you sure you want to delete office {{ office.office_name }}?"
+              >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <h3>No Offices Found</h3>
+              <p>There are no offices configured yet.</p>
+              <a href="{% url 'add_office' %}" class="btn btn-primary">+ Add First Office</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

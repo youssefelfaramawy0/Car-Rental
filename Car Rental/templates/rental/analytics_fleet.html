@@ -1,0 +1,93 @@
+{% extends "base_dashboard.html" %}
+{% load static %}
+
+{% block title %}Fleet Analytics | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Fleet <span>Analytics</span></h1>
+    <p>Fleet availability, utilization rate, maintenance tracking, and per-car revenue.</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="GET">
+    <div class="filter-grid">
+      <div class="form-group"><label for="start_date">From Date</label><input type="date" id="start_date" name="start_date" value="{{ filters.start_date_str }}" /></div>
+      <div class="form-group"><label for="end_date">To Date</label><input type="date" id="end_date" name="end_date" value="{{ filters.end_date_str }}" /></div>
+      <div class="form-group">
+        <label for="office">Office</label>
+        <select id="office" name="office">
+          <option value="">All Offices</option>
+          {% for o in filters.offices %}<option value="{{ o.office_id }}" {% if filters.office_id == o.office_id|stringformat:"s" %}selected{% endif %}>{{ o.office_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">All Categories</option>
+          {% for c in filters.categories %}<option value="{{ c.category_id }}" {% if filters.category_id == c.category_id|stringformat:"s" %}selected{% endif %}>{{ c.category_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-actions" style="margin-top:0;justify-content:flex-start;">
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'fleet_analytics' %}" class="btn btn-secondary btn-sm">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="kpi-grid-bi">
+  <div class="kpi-card-bi"><span class="stat-label">Total Fleet</span><div class="stat-value">{{ total_fleet }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Available Now</span><div class="stat-value" style="color: var(--success-text);">{{ available_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Unavailable</span><div class="stat-value" style="color: var(--danger-text);">{{ unavailable_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Under Maintenance</span><div class="stat-value" style="color: var(--warning-text);">{{ maintenance_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Utilization Rate</span><div class="stat-value">{{ utilization_rate }}%</div></div>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-card"><div class="chart-card-header"><h3>Available vs Unavailable</h3></div><div class="chart-wrap"><canvas id="chartFleetAvail"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Cars by Category</h3></div><div class="chart-wrap"><canvas id="chartFleetCat"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Cars by Office</h3></div><div class="chart-wrap"><canvas id="chartFleetOffice"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Top Revenue Generating Cars</h3></div><div class="chart-wrap"><canvas id="chartFleetRev"></canvas></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>Revenue &amp; Rentals by Vehicle</h2></div>
+  <div class="table-container" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Vehicle</th><th>Plate</th><th>Category</th><th>Office</th><th>Status</th><th>Rentals</th><th>Revenue Generated</th></tr></thead>
+      <tbody>
+        {% for c in car_performance %}
+        <tr>
+          <td><strong>{{ c.brand }} {{ c.model }}</strong></td>
+          <td>{{ c.plate_number }}</td>
+          <td>{{ c.category.category_name }}</td>
+          <td>{{ c.office.office_name }}</td>
+          <td><span class="badge {% if c.status == 'Active' %}badge-active{% elif c.status == 'Maintenance' %}badge-maintenance{% else %}badge-oos{% endif %}">{{ c.status }}</span></td>
+          <td>{{ c.rental_count }}</td>
+          <td style="color:var(--gold-light);">EGP {{ c.revenue|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state" style="padding:20px;"><p style="margin:0;">No vehicles match the selected filters.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/bi_charts.js' %}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const d = {{ charts_json|safe }};
+    LuxuryBI.renderDoughnut("chartFleetAvail", d.availLabels, d.availCounts);
+    LuxuryBI.renderBar("chartFleetCat", d.categoryLabels, d.categoryCounts, "Vehicles");
+    LuxuryBI.renderBar("chartFleetOffice", d.officeLabels, d.officeCounts, "Vehicles");
+    LuxuryBI.renderBar("chartFleetRev", d.topCarLabels, d.topCarRevenue, "Revenue (EGP)");
+  });
+</script>
+{% endblock %}

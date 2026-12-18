@@ -1,0 +1,173 @@
+{% extends "base_dashboard.html" %}
+{% load icons %}
+
+{% block title %}Employee Dashboard | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Employee <span>Operations</span></h1>
+    <p>Welcome, {{ user.full_name }}. Daily vehicle pickups, returns, and branch payment tracking.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'find_reservation' %}" class="btn btn-outline btn-sm">{% icon 'search' 14 %} Find Reservation</a>
+    <a href="{% url 'employee_rentals' %}" class="btn btn-primary btn-sm">Rental Operations {% icon 'arrow-right' 14 %}</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px"><h2>Pending requests ({{ pending_count }}) · <a href="{% url 'pending_requests' %}">View all</a></h2>
+{% include "rental/_pending_table.html" with rows=pending_top %}</div>
+
+<!-- Employee KPI Cards -->
+<div class="kpi-grid-bi">
+  <div class="kpi-card-bi">
+    <span class="stat-label">Confirmed Reservations</span>
+    <div class="stat-value" style="color: var(--success-text);">{{ confirmed_count }}</div>
+  </div>
+  <div class="kpi-card-bi">
+    <span class="stat-label">Pending Pickups</span>
+    <div class="stat-value" style="color: var(--warning-text);">{{ pending_pickups_count }}</div>
+  </div>
+  <div class="kpi-card-bi">
+    <span class="stat-label">Active Rentals</span>
+    <div class="stat-value" style="color: var(--info-text);">{{ active_rentals_count }}</div>
+  </div>
+  <div class="kpi-card-bi">
+    <span class="stat-label">Pending Returns</span>
+    <div class="stat-value" style="color: var(--danger-text);">{{ pending_returns_count }}</div>
+  </div>
+  <div class="kpi-card-bi">
+    <span class="stat-label">Completed Rentals</span>
+    <div class="stat-value" style="color: var(--completed-text);">{{ completed_rentals_count }}</div>
+  </div>
+  <div class="kpi-card-bi">
+    <span class="stat-label">Payments Received</span>
+    <div class="stat-value">EGP {{ payments_received_total|floatformat:0 }}</div>
+    <small style="color: var(--text-secondary); font-size: 11px;">{{ payments_received_count }} transactions</small>
+  </div>
+</div>
+
+<!-- Today's Operations -->
+<div class="charts-grid">
+  <!-- Reservations Scheduled for Pickup -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2>Scheduled for Pickup</h2>
+      <p>Confirmed reservations due for pickup today or earlier.</p>
+    </div>
+    <div class="table-container" style="border: none;">
+      <table class="data-table" style="min-width: 480px;">
+        <thead><tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Pickup Date</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for r in todays_pickups %}
+          <tr>
+            <td><strong>#{{ r.reservation_id }}</strong></td>
+            <td>{{ r.customer.full_name }}<br /><small style="color: var(--text-secondary);">{{ r.customer.phone_number }}</small></td>
+            <td>{{ r.car.brand }} {{ r.car.model }}<br /><small style="color: var(--text-secondary);">{{ r.pickup_office.office_name }}</small></td>
+            <td>{{ r.pickup_date|date:"d M Y" }}</td>
+            <td>
+              <div class="table-actions">
+                <a href="{% url 'staff_reservation_details' r.reservation_id %}" class="btn btn-outline btn-sm">Details</a>
+                <form method="POST" action="{% url 'start_rental' r.reservation_id %}" data-confirm="Start rental for Reservation #{{ r.reservation_id }}?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-success btn-sm">Start</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5"><div class="empty-state" style="padding: 20px;"><p style="margin: 0;">No pickups due right now.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Expected Returns -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2>Expected Returns Today</h2>
+      <p>Active rentals scheduled to return today.</p>
+    </div>
+    <div class="table-container" style="border: none;">
+      <table class="data-table" style="min-width: 480px;">
+        <thead><tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Return Office</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for r in expected_returns %}
+          <tr>
+            <td><strong>#{{ r.reservation_id }}</strong></td>
+            <td>{{ r.customer.full_name }}</td>
+            <td>{{ r.car.brand }} {{ r.car.model }}<br /><small style="color: var(--text-secondary);">{{ r.car.plate_number }}</small></td>
+            <td>{{ r.return_office.office_name }}</td>
+            <td><a href="{% url 'return_rental' r.reservation_id %}" class="btn btn-primary btn-sm">Return Car</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5"><div class="empty-state" style="padding: 20px;"><p style="margin: 0;">No returns scheduled for today.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Active Rentals -->
+<div class="card" style="margin-top: 24px;">
+  <div class="card-header">
+    <h2>Active Rentals</h2>
+    <p>Vehicles currently on the road awaiting return.</p>
+  </div>
+  <div class="table-container" style="border: none;">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Actual Pickup</th><th>Scheduled Return</th><th>Return Office</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for r in active_rentals %}
+        <tr>
+          <td><strong>#{{ r.reservation_id }}</strong></td>
+          <td>{{ r.customer.full_name }}</td>
+          <td>{{ r.car.brand }} {{ r.car.model }} ({{ r.car.plate_number }})</td>
+          <td>{{ r.rental.actual_pickup_date|date:"d M Y, H:i" }}</td>
+          <td>{{ r.return_date|date:"d M Y" }}</td>
+          <td>{{ r.return_office.office_name }}</td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'staff_reservation_details' r.reservation_id %}" class="btn btn-outline btn-sm">Details</a>
+              <a href="{% url 'return_rental' r.reservation_id %}" class="btn btn-primary btn-sm">Return Car</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state" style="padding: 20px;"><p style="margin: 0;">No active rentals currently.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recently Completed Returns -->
+<div class="card">
+  <div class="card-header">
+    <h2>Recently Completed Returns</h2>
+    <p>Latest vehicles checked back into branch offices.</p>
+  </div>
+  <div class="table-container" style="border: none;">
+    <table class="data-table">
+      <thead><tr><th>Reservation</th><th>Customer</th><th>Vehicle</th><th>Returned At</th><th>Condition</th><th>Extra Charges</th><th>Handled By</th></tr></thead>
+      <tbody>
+        {% for rental in recent_returns %}
+        <tr>
+          <td><a href="{% url 'staff_reservation_details' rental.reservation.reservation_id %}" style="color: var(--gold-light); font-weight: 700;">#{{ rental.reservation.reservation_id }}</a></td>
+          <td>{{ rental.reservation.customer.full_name }}</td>
+          <td>{{ rental.reservation.car.brand }} {{ rental.reservation.car.model }}</td>
+          <td>{{ rental.actual_return_date|date:"d M Y, H:i" }}</td>
+          <td>{{ rental.return_condition|default:"—" }}</td>
+          <td>EGP {{ rental.additional_charges|floatformat:2 }}</td>
+          <td>{{ rental.return_employee.full_name|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state" style="padding: 20px;"><p style="margin: 0;">No completed returns recorded yet.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

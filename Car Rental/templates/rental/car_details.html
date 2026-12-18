@@ -1,0 +1,216 @@
+{% extends "base_dashboard.html" %}
+{% load static car_media %}
+
+{% block title %}{{ car.brand }} {{ car.model }} | Car Rental{% endblock %}
+
+{% block extra_css %}
+<style>
+  .car-details-card {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 28px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+    padding: 24px;
+  }
+
+  .gallery-main {
+    width: 100%;
+    height: 360px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 12px;
+  }
+
+  .gallery-main img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gallery-thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .thumb-btn {
+    height: 68px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    padding: 0;
+    cursor: pointer;
+    background: var(--bg-elevated);
+    transition: var(--transition);
+  }
+
+  .thumb-btn:hover,
+  .thumb-btn.active {
+    border-color: var(--gold-primary);
+  }
+
+  .thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .car-category {
+    color: var(--gold-light);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+  }
+
+  .car-title {
+    font-size: 30px;
+    font-weight: 800;
+    margin: 8px 0;
+  }
+
+  .car-price {
+    color: var(--gold-primary);
+    font-size: 25px;
+    font-weight: 800;
+    margin-bottom: 18px;
+  }
+
+  .car-price span {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .disabled-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 13px;
+    background: #23303d;
+    color: #9aa4ad;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 900px) {
+    .car-details-card {
+      grid-template-columns: 1fr;
+    }
+
+    .gallery-main {
+      height: 260px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<a href="{% url 'customer_cars' %}" class="back-link">← Back to Browse Cars</a>
+
+<div class="car-details-card">
+  <div>
+    <div class="gallery-main">
+      <img id="mainCarImage" src="{% car_image_url car %}" alt="{{ car.brand }} {{ car.model }}" />
+    </div>
+    <div class="gallery-thumbs">
+      <button type="button" class="thumb-btn active" data-src="{% car_image_url car %}">
+        <img src="{% car_image_url car %}" alt="{{ car.brand }} {{ car.model }} primary view" />
+      </button>
+      <button type="button" class="thumb-btn" data-src="{% static 'images/hero-car.jpg' %}">
+        <img src="{% static 'images/hero-car.jpg' %}" alt="Studio angle" />
+      </button>
+      <button type="button" class="thumb-btn" data-src="{% static 'images/car-sedan.jpg' %}">
+        <img src="{% static 'images/car-sedan.jpg' %}" alt="Executive view" />
+      </button>
+      <button type="button" class="thumb-btn" data-src="{% static 'images/office-showroom.jpg' %}">
+        <img src="{% static 'images/office-showroom.jpg' %}" alt="Branch showroom" />
+      </button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column;">
+    <div class="car-category">{{ car.category.category_name }}</div>
+    <h1 class="car-title">{{ car.brand }} {{ car.model }}</h1>
+    <div class="car-price">
+      EGP {{ car.daily_rate|floatformat:2 }}
+      <span>/ day</span>
+    </div>
+
+    <div class="info-grid" style="margin-bottom: 18px;">
+      <div class="info-item">
+        <span class="info-label">Brand</span>
+        <span class="info-value">{{ car.brand }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Model</span>
+        <span class="info-value">{{ car.model }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Year</span>
+        <span class="info-value">{{ car.year }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Color</span>
+        <span class="info-value">{{ car.color }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Plate Number</span>
+        <span class="info-value">{{ car.plate_number }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Current Office</span>
+        <span class="info-value">{{ car.office.office_name }} ({{ car.office.city }})</span>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 16px;">
+      <span class="info-label">Availability Status</span>
+      {% if car.status == "Active" %}
+        <span class="badge badge-active">Active &amp; Available</span>
+      {% elif car.status == "Maintenance" %}
+        <span class="badge badge-maintenance">Maintenance</span>
+      {% else %}
+        <span class="badge badge-oos">{{ car.status }}</span>
+      {% endif %}
+    </div>
+
+    <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.7; margin-bottom: 22px;">
+      Part of our {{ car.category.category_name }} fleet. Pick up from {{ car.office.office_name }}
+      and return to any Car Rental branch office.
+    </p>
+
+    <div style="margin-top: auto;">
+      {% if car.status == "Active" %}
+        {% if user.role != "Admin" and user.role != "Employee" %}<a href="{% url 'create_reservation' car.car_id %}" class="btn btn-primary btn-block" style="padding: 13px;">
+          Book This Vehicle →
+        </a>{% endif %}
+      {% else %}
+        <div class="disabled-btn">Currently Unavailable for Booking</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const mainImg = document.getElementById("mainCarImage");
+    document.querySelectorAll(".thumb-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (mainImg && btn.dataset.src) {
+          mainImg.src = btn.dataset.src;
+          document.querySelectorAll(".thumb-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

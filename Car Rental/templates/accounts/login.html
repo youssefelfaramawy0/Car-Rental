@@ -1,0 +1,299 @@
+{% load static icons %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Car Rental</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/luxury.css' %}" />
+    <style>
+      body {
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+      }
+
+      .auth-wrapper {
+        width: 100%;
+        max-width: 980px;
+        min-height: 600px;
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+      }
+
+      .brand-section {
+        background: linear-gradient(145deg, #0b0f14, #12171e);
+        padding: 48px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-right: 1px solid var(--border-color);
+      }
+
+      .brand-content h2 {
+        font-size: 36px;
+        line-height: 1.15;
+        margin-bottom: 14px;
+      }
+
+      .brand-content h2 span {
+        color: var(--gold);
+      }
+
+      .brand-content > p {
+        color: var(--text-muted);
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      .brand-features {
+        margin-top: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .feature-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .feature-icon {
+        width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-sm);
+        background: rgba(217, 166, 80, 0.12);
+        border: 1px solid rgba(217, 166, 80, 0.3);
+        color: var(--gold);
+      }
+
+      .feature-row h3 {
+        font-size: 14px;
+        margin-bottom: 2px;
+      }
+
+      .feature-row p {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .form-section {
+        padding: 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .form-header {
+        margin-bottom: 28px;
+      }
+
+      .form-header h1 {
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+
+      .form-header h1 span {
+        color: var(--gold);
+      }
+
+      .form-header p {
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      .auth-footer {
+        text-align: center;
+        margin-top: 24px;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+
+      .auth-footer a {
+        color: var(--gold);
+        font-weight: 700;
+      }
+
+      @media (max-width: 850px) {
+        .auth-wrapper {
+          max-width: 520px;
+          grid-template-columns: 1fr;
+        }
+
+        .brand-section {
+          padding: 28px;
+          border-right: none;
+          border-bottom: 1px solid var(--border-color);
+          gap: 18px;
+        }
+
+        .brand-features,
+        .brand-copy-footer {
+          display: none;
+        }
+
+        .form-section {
+          padding: 32px 24px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="auth-wrapper">
+      <section class="brand-section">
+        {% include "partials/brand_logo.html" %}
+
+        <div class="brand-content">
+          <h2>Welcome <span>Back.</span></h2>
+          <p>
+            Sign in to access your Car Rental account, manage reservations,
+            and choose your next executive vehicle.
+          </p>
+
+          <div class="brand-features">
+            <div class="feature-row">
+              <div class="feature-icon">{% icon 'check' 18 %}</div>
+              <div>
+                <h3>Instant Availability</h3>
+                <p>Live fleet checks across all branches.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon">{% icon 'star' 18 %}</div>
+              <div>
+                <h3>Premium Experience</h3>
+                <p>Curated vehicles maintained to top standards.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon">{% icon 'map-pin' 18 %}</div>
+              <div>
+                <h3>Multiple Locations</h3>
+                <p>Pick up and return at different branch offices.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="brand-copy-footer" style="color: var(--text-muted); font-size: 12px;">
+          &copy; {% now "Y" %} Car Rental. All rights reserved.
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="form-header">
+          <a href="{% url 'home' %}" class="back-link">{% icon 'arrow-left' 15 %} Back to Home</a>
+          <h1>Login to Your <span>Account</span></h1>
+          <p>Welcome back. Enter your credentials to continue.</p>
+        </div>
+
+        <div id="clientError" class="alert alert-error" style="display: none;"></div>
+
+        {% if messages %}
+        <div style="margin-bottom: 16px;">
+          {% for message in messages %}
+          <div class="alert {% if 'success' in message.tags %}alert-success{% else %}alert-error{% endif %}">
+            <span class="alert-content">{% icon 'alert-circle' 16 %} {{ message }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <form id="loginForm" method="post">
+          {% csrf_token %}
+
+          <div class="form-group">
+            <label for="Email">Email Address</label>
+            <input
+              type="email"
+              id="Email"
+              name="email"
+              placeholder="example@email.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="Password">Password</label>
+            <input
+              type="password"
+              id="Password"
+              name="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" style="padding: 13px; margin-top: 8px;">
+            Login {% icon 'arrow-right' 16 %}
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          Don't have an account? <a href="{% url 'register' %}">Create Account</a>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      function showLoginError(msg, el) {
+        const box = document.getElementById("clientError");
+        if (box) {
+          box.textContent = msg;
+          box.style.display = "flex";
+        }
+        if (el) el.focus();
+      }
+
+      function validate_login() {
+        const email = document.getElementById("Email");
+        const password = document.getElementById("Password");
+        const box = document.getElementById("clientError");
+        if (box) box.style.display = "none";
+
+        if (!email.value.trim() || !email.checkValidity()) {
+          showLoginError("Please enter a valid email address.", email);
+          return false;
+        }
+        if (!password.value) {
+          showLoginError("Please enter your password.", password);
+          return false;
+        }
+        return true;
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const form = document.getElementById("loginForm");
+        form.addEventListener("submit", function (event) {
+          if (!validate_login()) {
+            event.preventDefault();
+            return;
+          }
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

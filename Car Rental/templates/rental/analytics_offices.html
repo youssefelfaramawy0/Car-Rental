@@ -1,0 +1,76 @@
+{% extends "base_dashboard.html" %}
+{% load static %}
+
+{% block title %}Office Analytics | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Office <span>Analytics</span></h1>
+    <p>Branch comparison across fleet size, reservation volume, and collected revenue.</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="GET">
+    <div class="filter-grid">
+      <div class="form-group"><label for="start_date">From Date</label><input type="date" id="start_date" name="start_date" value="{{ filters.start_date_str }}" /></div>
+      <div class="form-group"><label for="end_date">To Date</label><input type="date" id="end_date" name="end_date" value="{{ filters.end_date_str }}" /></div>
+      <div class="form-actions" style="margin-top:0;justify-content:flex-start;">
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'office_analytics' %}" class="btn btn-secondary btn-sm">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="kpi-grid-bi">
+  <div class="kpi-card-bi"><span class="stat-label">Total Offices</span><div class="stat-value">{{ total_offices }}</div></div>
+  <div class="kpi-card-bi">
+    <span class="stat-label">Most Active Office</span>
+    <div class="stat-value" style="font-size: 18px;">
+      {% if most_active_office %}{{ most_active_office.office_name }}{% else %}—{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-card"><div class="chart-card-header"><h3>Reservations per Office</h3></div><div class="chart-wrap"><canvas id="chartOfficeRes"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Revenue per Office (EGP)</h3></div><div class="chart-wrap"><canvas id="chartOfficeRev"></canvas></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>Office Performance Comparison</h2></div>
+  <div class="table-container" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Office</th><th>City</th><th>Assigned Cars</th><th>Pickups</th><th>Returns</th><th>Revenue Collected</th></tr></thead>
+      <tbody>
+        {% for o in offices_stats %}
+        <tr>
+          <td><strong>{{ o.office_name }}</strong></td>
+          <td>{{ o.city }}</td>
+          <td>{{ o.car_count }}</td>
+          <td>{{ o.res_count }}</td>
+          <td>{{ o.return_count }}</td>
+          <td style="color:var(--gold-light);">EGP {{ o.revenue|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="empty-state" style="padding:20px;"><p style="margin:0;">No office records available.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/bi_charts.js' %}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const d = {{ charts_json|safe }};
+    LuxuryBI.renderBar("chartOfficeRes", d.officeLabels, d.officeReservations, "Reservations");
+    LuxuryBI.renderBar("chartOfficeRev", d.officeLabels, d.officeRevenue, "Revenue (EGP)");
+  });
+</script>
+{% endblock %}

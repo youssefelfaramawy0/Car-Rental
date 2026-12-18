@@ -1,0 +1,10 @@
+<div class="table-container"><table class="data-table">
+<thead><tr><th>#</th><th>Customer</th><th>Car</th><th>Dates</th><th>Total</th><th>Actions</th></tr></thead>
+<tbody>{% for r in rows %}<tr>
+<td>{{ r.pk }}</td><td>{{ r.customer.full_name }}<br><small>{{ r.customer.phone_number }}</small></td>
+<td>{{ r.car.brand }} {{ r.car.model }}<br><small>{{ r.car.plate_number }}</small></td>
+<td>{{ r.pickup_date|date:"d M Y" }} – {{ r.return_date|date:"d M Y" }}<br><small>{{ r.pickup_office.office_name }} → {{ r.return_office.office_name }}</small></td>
+<td class="money">EGP {{ r.total_cost }}</td>
+<td><div class="table-actions"><form method="post" action="{% url 'confirm_reservation' r.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Confirm</button></form>
+<form method="post" action="{% url 'admin_cancel_reservation' r.pk %}" onsubmit="return window.confirm('Cancel reservation #{{ r.pk }}?')">{% csrf_token %}<button class="btn btn-danger btn-sm">Cancel</button></form></div></td>
+</tr>{% empty %}<tr><td colspan="6">No pending requests.</td></tr>{% endfor %}</tbody></table></div>

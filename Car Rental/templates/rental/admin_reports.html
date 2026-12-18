@@ -1,0 +1,174 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}System Reports | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>System <span>Reports</span></h1>
+    <p>Generate operational reports for reservations, car status by date, customer history, and daily payments.</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" action="{% url 'admin_reports' %}">
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="report">Report Type</label>
+        <select id="report" name="report" onchange="this.form.submit()">
+          <option value="reservations_period" {% if report_type == "reservations_period" %}selected{% endif %}>1. Reservations in Selected Period</option>
+          <option value="car_status_date" {% if report_type == "car_status_date" %}selected{% endif %}>2. Car Status on Specific Date</option>
+          <option value="customer_reservations" {% if report_type == "customer_reservations" %}selected{% endif %}>3. Customer Reservations Report</option>
+          <option value="daily_payments" {% if report_type == "daily_payments" %}selected{% endif %}>4. Daily Payments in Period</option>
+        </select>
+      </div>
+
+      {% if report_type == "reservations_period" or report_type == "daily_payments" %}
+      <div class="form-group"><label for="start_date">From Date</label><input type="date" id="start_date" name="start_date" value="{{ start_date_str }}" required /></div>
+      <div class="form-group"><label for="end_date">To Date</label><input type="date" id="end_date" name="end_date" value="{{ end_date_str }}" required /></div>
+      {% elif report_type == "car_status_date" %}
+      <div class="form-group"><label for="target_date">Target Date</label><input type="date" id="target_date" name="target_date" value="{{ target_date_str }}" required /></div>
+      {% elif report_type == "customer_reservations" %}
+      <div class="form-group">
+        <label for="customer_id">Select Customer</label>
+        <select id="customer_id" name="customer_id" required>
+          <option value="">Choose Customer</option>
+          {% for c in customers %}
+          <option value="{{ c.user_id }}" {% if customer_id == c.user_id|stringformat:"s" %}selected{% endif %}>
+            {{ c.full_name }} ({{ c.phone_number }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="form-actions" style="margin-top:0;justify-content:flex-start;">
+        <button type="submit" class="btn btn-primary btn-sm">Generate Report</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if report_type == "reservations_period" %}
+<div class="card">
+  <div class="card-header">
+    <h2>Reservations Within {{ start_date_str }} to {{ end_date_str }}</h2>
+    <p>Includes customer and vehicle details ({{ period_reservations|length }} records).</p>
+  </div>
+  <div class="table-container" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Booked On</th><th>Customer</th><th>Phone</th><th>Vehicle</th><th>Plate</th><th>Pickup / Return</th><th>Total Cost</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in period_reservations %}
+        <tr>
+          <td>#{{ r.reservation_id }}</td>
+          <td>{{ r.reservation_date|date:"d M Y" }}</td>
+          <td><strong>{{ r.customer.full_name }}</strong></td>
+          <td>{{ r.customer.phone_number }}</td>
+          <td>{{ r.car.brand }} {{ r.car.model }}</td>
+          <td>{{ r.car.plate_number }}</td>
+          <td>{{ r.pickup_date|date:"d M Y" }} → {{ r.return_date|date:"d M Y" }}</td>
+          <td>EGP {{ r.total_cost|floatformat:2 }}</td>
+          <td><span class="badge {% if r.status == 'Pending' %}badge-pending{% elif r.status == 'Confirmed' %}badge-confirmed{% elif r.status == 'In Progress' %}badge-progress{% elif r.status == 'Completed' %}badge-completed{% else %}badge-cancelled{% endif %}">{{ r.status }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9"><div class="empty-state" style="padding:24px;"><p style="margin:0;">No reservations found in this date range.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif report_type == "car_status_date" %}
+<div class="card">
+  <div class="card-header">
+    <h2>Car Status on {{ target_date_str }}</h2>
+    <p>Operational status and active/conflicting booking status on the selected date.</p>
+  </div>
+  <div class="table-container" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Vehicle</th><th>Plate</th><th>Category</th><th>Office</th><th>Status on Date</th><th>Booked By</th></tr></thead>
+      <tbody>
+        {% for row in car_status_rows %}
+        <tr>
+          <td>#{{ row.car.car_id }}</td>
+          <td><strong>{{ row.car.brand }} {{ row.car.model }}</strong></td>
+          <td>{{ row.car.plate_number }}</td>
+          <td>{{ row.car.category.category_name }}</td>
+          <td>{{ row.car.office.office_name }}</td>
+          <td>
+            {% if row.date_status == "Available" %}
+              <span class="badge badge-active">Available</span>
+            {% elif "Reserved" in row.date_status %}
+              <span class="badge badge-warning">{{ row.date_status }}</span>
+            {% else %}
+              <span class="badge badge-oos">{{ row.date_status }}</span>
+            {% endif %}
+          </td>
+          <td>{% if row.reservation %}{{ row.reservation.customer.full_name }} (#{{ row.reservation.reservation_id }}){% else %}—{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state" style="padding:24px;"><p style="margin:0;">No vehicles found.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif report_type == "customer_reservations" %}
+<div class="card">
+  <div class="card-header">
+    <h2>Customer Reservations Report</h2>
+    <p>{% if selected_customer %}Showing reservations for {{ selected_customer.full_name }} ({{ selected_customer.phone_number }}).{% else %}Select a customer above to generate the report.{% endif %}</p>
+  </div>
+  {% if selected_customer %}
+  <div class="table-container" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Reservation ID</th><th>Model</th><th>Plate Number</th><th>Pickup Office</th><th>Return Office</th><th>Dates</th><th>Total Cost</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in customer_reservations %}
+        <tr>
+          <td>#{{ r.reservation_id }}</td>
+          <td><strong>{{ r.car.brand }} {{ r.car.model }}</strong></td>
+          <td>{{ r.car.plate_number }}</td>
+          <td>{{ r.pickup_office.office_name }}</td>
+          <td>{{ r.return_office.office_name }}</td>
+          <td>{{ r.pickup_date|date:"d M Y" }} → {{ r.return_date|date:"d M Y" }}</td>
+          <td>EGP {{ r.total_cost|floatformat:2 }}</td>
+          <td><span class="badge {% if r.status == 'Pending' %}badge-pending{% elif r.status == 'Confirmed' %}badge-confirmed{% elif r.status == 'In Progress' %}badge-progress{% elif r.status == 'Completed' %}badge-completed{% else %}badge-cancelled{% endif %}">{{ r.status }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8"><div class="empty-state" style="padding:24px;"><p style="margin:0;">This customer has no reservations.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+{% elif report_type == "daily_payments" %}
+<div class="card">
+  <div class="card-header">
+    <h2>Daily Payments Summary ({{ start_date_str }} to {{ end_date_str }})</h2>
+    <p>Total Completed Payments in Period: <strong style="color:var(--gold-light);">EGP {{ period_payments_total|floatformat:2 }}</strong></p>
+  </div>
+  <div class="table-container" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Transactions</th><th>Completed Amount</th><th>All Recorded Amount</th></tr></thead>
+      <tbody>
+        {% for row in daily_payments_summary %}
+        <tr>
+          <td><strong>{{ row.date }}</strong></td>
+          <td>{{ row.count }}</td>
+          <td style="color:var(--success-text);">EGP {{ row.completed_total|floatformat:2 }}</td>
+          <td>EGP {{ row.all_total|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4"><div class="empty-state" style="padding:24px;"><p style="margin:0;">No payments recorded in this period.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

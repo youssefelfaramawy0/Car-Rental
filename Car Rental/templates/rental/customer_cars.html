@@ -1,0 +1,374 @@
+{% extends "base_dashboard.html" %}
+{% load static car_media %}
+
+{% block title %}Browse Cars | Car Rental{% endblock %}
+
+{% block extra_css %}
+<style>
+  .filter-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 28px;
+  }
+
+  .filter-grid-cars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+
+  .cars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .car-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 13px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition);
+  }
+
+  .car-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold-primary);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .car-image-wrap {
+    height: 185px;
+    overflow: hidden;
+    background: var(--bg-elevated);
+  }
+
+  .car-image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: 0.35s ease;
+  }
+
+  .car-card:hover .car-image-wrap img {
+    transform: scale(1.05);
+  }
+
+  .car-info {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .car-info h3 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+
+  .car-category {
+    color: var(--gold-light);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .car-meta {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+
+  .car-price {
+    color: var(--gold-primary);
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  .car-price span {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .car-reason {
+    color: var(--danger-text);
+    font-size: 12px;
+    margin: 8px 0 0;
+  }
+
+  .car-actions {
+    margin-top: auto;
+    padding-top: 14px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .car-actions .btn,
+  .disabled-btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  .disabled-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    background: #23303d;
+    color: #8b96a0;
+    cursor: not-allowed;
+  }
+
+  .category-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 30px 0 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .category-heading::before {
+    content: "";
+    width: 4px;
+    height: 22px;
+    background: var(--gold-primary);
+    border-radius: 4px;
+  }
+
+  @media (max-width: 1150px) {
+    .cars-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .cars-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Browse <span>Fleet</span></h1>
+    <p>Search, filter, sort, and check date-range availability across all vehicles.</p>
+  </div>
+</div>
+
+<div class="filter-panel">
+  <form method="GET" action="{% url 'customer_cars' %}" id="carSearchForm">
+    <div class="filter-grid-cars">
+      <div class="form-group">
+        <label for="q">Search Vehicle</label>
+        <input type="text" id="q" name="q" value="{{ query_text }}" placeholder="Brand, model, color, plate..." />
+      </div>
+
+      <div class="form-group">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">All Categories</option>
+          {% for cat in all_categories %}
+          <option value="{{ cat.category_id }}" {% if category_filter_id == cat.category_id|stringformat:"s" %}selected{% endif %}>
+            {{ cat.category_name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="pickup_office">Pickup Office</label>
+        <select id="pickup_office" name="pickup_office">
+          <option value="">All Offices</option>
+          {% for office in offices %}
+          <option value="{{ office.office_id }}" {% if office_filter_id == office.office_id|stringformat:"s" %}selected{% endif %}>
+            {{ office.office_name }} ({{ office.city }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="return_office">Return Office</label>
+        <select id="return_office" name="return_office">
+          <option value="">Any Return Office</option>
+          {% for office in offices %}
+          <option value="{{ office.office_id }}" {% if return_office and return_office.office_id == office.office_id %}selected{% endif %}>
+            {{ office.office_name }} ({{ office.city }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="search_pickup_date">Pickup Date</label>
+        <input type="date" id="search_pickup_date" name="pickup_date" value="{{ pickup_date }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="search_return_date">Return Date</label>
+        <input type="date" id="search_return_date" name="return_date" value="{{ return_date }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="availability">Availability</label>
+        <select id="availability" name="availability">
+          <option value="">All Statuses</option>
+          <option value="available" {% if availability_filter == "available" %}selected{% endif %}>Available Only</option>
+          <option value="unavailable" {% if availability_filter == "unavailable" %}selected{% endif %}>Unavailable Only</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="sort">Sort By</label>
+        <select id="sort" name="sort">
+          <option value="name_asc" {% if sort_by == "name_asc" %}selected{% endif %}>Name (A-Z)</option>
+          <option value="price_asc" {% if sort_by == "price_asc" %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if sort_by == "price_desc" %}selected{% endif %}>Price: High to Low</option>
+          <option value="year_desc" {% if sort_by == "year_desc" %}selected{% endif %}>Newest Year</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions" style="margin-top: 16px;">
+      <a href="{% url 'customer_cars' %}" class="btn btn-secondary btn-sm">Reset Filters</a>
+      <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+    </div>
+  </form>
+</div>
+
+{% if search_performed %}
+<div class="alert alert-info">
+  <span>
+    Showing availability from <strong>{{ pickup_date }}</strong> to <strong>{{ return_date }}</strong> ·
+    Pickup: <strong>{{ pickup_office.office_name }}</strong> | Return: <strong>{{ return_office.office_name }}</strong>
+  </span>
+</div>
+{% elif office_only_filter and pickup_office %}
+<div class="alert alert-info">
+  <span>
+    Filtered by pickup office: <strong>{{ pickup_office.office_name }}</strong>. Select Pickup &amp; Return Dates above to verify date-range availability.
+  </span>
+</div>
+{% endif %}
+
+{% for category in categories %}
+  {% if category.filtered_cars %}
+  <section>
+    <div class="category-heading">
+      <h2 style="font-size: 21px;">{{ category.category_name }}</h2>
+    </div>
+
+    <div class="cars-grid">
+      {% for car in category.filtered_cars %}
+      <div class="car-card">
+        <div class="car-image-wrap">
+          <img src="{% car_image_url car %}" alt="{{ car.brand }} {{ car.model }}" loading="lazy" />
+        </div>
+        <div class="car-info">
+          <h3>{{ car.brand }} {{ car.model }}</h3>
+          <div class="car-category">{{ category.category_name }} · {{ car.office.office_name }}</div>
+
+          <div class="car-meta">
+            <span>Year: {{ car.year }}</span>
+            <span>Color: {{ car.color }}</span>
+          </div>
+
+          <div class="car-price">
+            EGP {{ car.daily_rate|floatformat:2 }}
+            <span>/ day</span>
+          </div>
+
+          <div>
+            {% if search_performed %}
+              {% if car.is_available_for_search %}
+                <span class="badge badge-active">Available</span>
+              {% else %}
+                <span class="badge badge-cancelled">Unavailable</span>
+                <p class="car-reason">{{ car.unavailable_reason }}</p>
+              {% endif %}
+            {% else %}
+              {% if car.status == "Active" %}
+                <span class="badge badge-active">Active</span>
+              {% elif car.status == "Maintenance" %}
+                <span class="badge badge-maintenance">Maintenance</span>
+              {% else %}
+                <span class="badge badge-oos">{{ car.status }}</span>
+              {% endif %}
+            {% endif %}
+          </div>
+
+          <div class="car-actions">
+            <a href="{% url 'car_details' car.car_id %}" class="btn btn-outline btn-sm">View Details</a>
+            {% if search_performed %}
+              {% if car.is_available_for_search %}
+                {% if user.role != "Admin" and user.role != "Employee" %}<a href="{% url 'create_reservation' car.car_id %}" class="btn btn-primary btn-sm">Book Now</a>{% endif %}
+              {% else %}
+                <span class="disabled-btn">Unavailable</span>
+              {% endif %}
+            {% else %}
+              {% if car.status == "Active" %}
+                {% if user.role != "Admin" and user.role != "Employee" %}<a href="{% url 'create_reservation' car.car_id %}" class="btn btn-primary btn-sm">Book Now</a>{% endif %}
+              {% else %}
+                <span class="disabled-btn">Unavailable</span>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+{% empty %}
+<div class="card">
+  <div class="empty-state">
+    <h3>No Vehicles Found</h3>
+    <p>Try adjusting your search or filter criteria.</p>
+    <a href="{% url 'customer_cars' %}" class="btn btn-primary">Show All Vehicles</a>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const pickupInput = document.getElementById("search_pickup_date");
+    const returnInput = document.getElementById("search_return_date");
+    if (!pickupInput || !returnInput) return;
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = [
+      tomorrow.getFullYear(),
+      String(tomorrow.getMonth() + 1).padStart(2, "0"),
+      String(tomorrow.getDate()).padStart(2, "0")
+    ].join("-");
+
+    pickupInput.min = minDate;
+    returnInput.min = pickupInput.value || minDate;
+
+    pickupInput.addEventListener("change", function () {
+      returnInput.min = pickupInput.value || minDate;
+      if (returnInput.value && returnInput.value <= pickupInput.value) {
+        returnInput.value = "";
+      }
+    });
+  });
+</script>
+{% endblock %}

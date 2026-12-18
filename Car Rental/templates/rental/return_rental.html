@@ -1,0 +1,112 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Return Car | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<a href="{% url 'employee_rentals' %}" class="back-link">← Back to Rental Operations</a>
+
+  <div class="page-header">
+    <div>
+      <h1>Return <span>Car</span></h1>
+      <p>Review the rental information and complete the vehicle return inspection.</p>
+    </div>
+  </div>
+
+  <!-- Reservation Information -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Reservation Information</h2>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-item">
+        <span class="info-label">Reservation ID</span>
+        <span class="info-value">#{{ reservation.reservation_id }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-label">Customer</span>
+        <span class="info-value">{{ reservation.customer.full_name }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-label">Car</span>
+        <span class="info-value">{{ reservation.car.brand }} {{ reservation.car.model }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-label">Plate Number</span>
+        <span class="info-value">{{ reservation.car.plate_number }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-label">Pickup Date</span>
+        <span class="info-value">{{ reservation.pickup_date|date:"d M Y" }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-label">Scheduled Return Date</span>
+        <span class="info-value">{{ reservation.return_date|date:"d M Y" }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-label">Return Office</span>
+        <span class="info-value">{{ reservation.return_office.office_name }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-label">Status</span>
+        <span class="info-value"><span class="badge badge-progress">{{ reservation.status }}</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Return Form -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Return Details</h2>
+    </div>
+
+    <form
+      method="POST"
+      action="{% url 'return_rental' reservation.reservation_id %}"
+      data-confirm="Are you sure you want to complete the car return for Reservation #{{ reservation.reservation_id }}?"
+    >
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="return_condition">Car Return Condition *</label>
+        <textarea
+          name="return_condition"
+          id="return_condition"
+          class="form-control"
+          rows="4"
+          maxlength="200"
+          placeholder="Describe the car condition upon return..."
+          required
+        ></textarea>
+        <p class="form-hint">Describe the vehicle's condition, including any existing or new damage (max 200 characters).</p>
+      </div>
+
+      <div class="form-group">
+        <label for="additional_charges">Additional Charges (EGP)</label>
+        <input
+          type="number"
+          name="additional_charges"
+          id="additional_charges"
+          class="form-control"
+          min="0"
+          step="0.01"
+          value="0"
+          required
+        />
+        <p class="form-hint">Enter any extra charges (e.g., late return or damage). Enter 0 if none.</p>
+      </div>
+
+      <div class="form-actions">
+        <a href="{% url 'employee_rentals' %}" class="btn btn-secondary">Back</a>
+        <button type="submit" class="btn btn-primary">Confirm Car Return</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

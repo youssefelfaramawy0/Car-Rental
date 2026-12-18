@@ -1,0 +1,187 @@
+{% load static icons %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Car Rental | Car Rental{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/luxury.css' %}" />
+    {% block extra_css %}{% endblock %}
+  </head>
+
+  <body>
+    <header class="navbar">
+      <div class="navbar-container">
+        {% include "partials/brand_logo.html" %}
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="navToggle"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+        >
+          {% icon 'menu' 20 %}
+        </button>
+
+        <div class="nav-menu" id="navMenu">
+          <nav aria-label="Main navigation" style="flex: 1; display: flex;">
+            <ul class="nav-links">
+              {% with url_name=request.resolver_match.url_name %}
+              <li>
+                <a href="{% url 'home' %}" class="{% if url_name == 'home' %}active{% endif %}">Home</a>
+              </li>
+
+              {% if user.is_authenticated %}
+                {% if user.role == "Admin" or user.role == "Employee" %}
+                  <li><a href="{% url 'pending_requests' %}" class="{% if url_name == 'pending_requests' %}active{% endif %}">Pending ({{ pending_count }})</a></li>
+                {% endif %}
+                {% if user.role == "Admin" %}
+                  <li>
+                    <a href="{% url 'manage_cars' %}" class="{% if url_name == 'manage_cars' or url_name == 'add_car' or url_name == 'edit_car' %}active{% endif %}">Cars</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'manage_offices' %}" class="{% if url_name == 'manage_offices' or url_name == 'add_office' or url_name == 'edit_office' %}active{% endif %}">Offices</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'manage_reservations' %}" class="{% if url_name == 'manage_reservations' or url_name == 'staff_reservation_details' %}active{% endif %}">Reservations</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'admin_reports' %}" class="{% if url_name == 'admin_reports' %}active{% endif %}">Reports</a>
+                  </li>
+
+                {% elif user.role == "Employee" %}
+                  <li>
+                    <a href="{% url 'employee_rentals' %}" class="{% if url_name == 'employee_rentals' or url_name == 'return_rental' or url_name == 'staff_reservation_details' %}active{% endif %}">Rentals</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'find_reservation' %}" class="{% if url_name == 'find_reservation' %}active{% endif %}">Find Reservation</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'employee_payments' %}" class="{% if url_name == 'employee_payments' %}active{% endif %}">Payments</a>
+                  </li>
+
+                {% else %}
+                  <li>
+                    <a href="{% url 'customer_cars' %}" class="{% if url_name == 'customer_cars' or url_name == 'car_details' or url_name == 'create_reservation' %}active{% endif %}">Cars</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'home' %}#offices">Offices</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'my_reservations' %}" class="{% if url_name == 'my_reservations' or url_name == 'reservation_details' %}active{% endif %}">Reservations</a>
+                  </li>
+                  <li>
+                    <a href="{% url 'my_payments' %}" class="{% if url_name == 'my_payments' %}active{% endif %}">My Payments</a>
+                  </li>
+                {% endif %}
+              {% else %}
+                <li>
+                  <a href="{% url 'customer_cars' %}" class="{% if url_name == 'customer_cars' %}active{% endif %}">Cars</a>
+                </li>
+                <li><a href="{% url 'home' %}#offices">Offices</a></li>
+              {% endif %}
+              {% endwith %}
+            </ul>
+          </nav>
+
+          <div class="nav-account">
+            <button
+              type="button"
+              class="account-trigger"
+              id="accountMenuBtn"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              {% icon 'user' 16 %}
+              <span>{% if user.is_authenticated %}{{ user.full_name }}{% else %}Account{% endif %}</span>
+              {% icon 'chevron-down' 14 %}
+            </button>
+
+            <div class="account-dropdown" id="accountDropdown" role="menu">
+              {% if user.is_authenticated %}
+                <div class="account-dropdown-header">
+                  <strong>{{ user.full_name }}</strong>
+                  <span>{{ user.role }}</span>
+                </div>
+
+                {% if user.role == "Customer" %}
+                  <a href="{% url 'customer_profile' %}" class="account-menu-item" role="menuitem">
+                    {% icon 'user' 15 %} Profile
+                  </a>
+                {% elif user.role == "Employee" %}
+                  <a href="{% url 'employee_profile' %}" class="account-menu-item" role="menuitem">
+                    {% icon 'user' 15 %} Profile
+                  </a>
+                {% else %}
+                  <a href="{% url 'admin_profile' %}" class="account-menu-item" role="menuitem">
+                    {% icon 'user' 15 %} Profile
+                  </a>
+                {% endif %}
+
+                <a href="{% url 'change_password' %}" class="account-menu-item" role="menuitem">
+                  {% icon 'lock' 15 %} Change Password
+                </a>
+
+                <form method="POST" action="{% url 'logout' %}" style="margin: 4px 0 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="account-menu-item danger" role="menuitem">
+                    {% icon 'log-out' 15 %} Logout
+                  </button>
+                </form>
+              {% else %}
+                <a href="{% url 'login' %}" class="account-menu-item" role="menuitem">
+                  {% icon 'user' 15 %} Login
+                </a>
+                <a href="{% url 'register' %}" class="account-menu-item" role="menuitem">
+                  {% icon 'plus' 15 %} Create Account
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    {% block messages_block %}
+      {% if messages %}
+      <div class="messages-container" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div
+          class="alert {% if 'success' in message.tags %}alert-success{% elif 'error' in message.tags %}alert-error{% elif 'warning' in message.tags %}alert-warning{% else %}alert-info{% endif %}"
+        >
+          <span class="alert-content">{% icon 'alert-circle' 16 %} {{ message }}</span>
+          <button type="button" class="alert-close" aria-label="Dismiss">{% icon 'x' 16 %}</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endblock %}
+
+    <main>{% block content %}{% endblock %}</main>
+
+    <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-box">
+        <h3 id="confirmModalTitle">Confirm Action</h3>
+        <p id="confirmModalMessage">Are you sure you want to proceed?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="confirmModalCancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="confirmModalConfirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p>&copy; {% now "Y" %} <span>Car Rental</span>. All Rights Reserved.</p>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,80 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}My Reservations | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>My <span>Reservations</span></h1>
+    <p>View and manage all your car rental reservations.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'customer_cars' %}" class="btn btn-primary">+ New Reservation</a>
+  </div>
+</div>
+
+{% if reservations %}
+<div class="table-container">
+  <table class="data-table" style="min-width: 960px;">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Car</th>
+        <th>Pickup Office</th>
+        <th>Return Office</th>
+        <th>Pickup Date</th>
+        <th>Return Date</th>
+        <th>Total Cost</th>
+        <th>Paid</th>
+        <th>Remaining</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for reservation in reservations %}
+      <tr>
+        <td><strong style="color: var(--gold-light);">#{{ reservation.reservation_id }}</strong></td>
+        <td><strong>{{ reservation.car.brand }} {{ reservation.car.model }}</strong></td>
+        <td>{{ reservation.pickup_office.office_name }}</td>
+        <td>{{ reservation.return_office.office_name }}</td>
+        <td>{{ reservation.pickup_date|date:"d M Y" }}</td>
+        <td>{{ reservation.return_date|date:"d M Y" }}</td>
+        <td>EGP {{ reservation.total_cost|floatformat:2 }}</td>
+        <td style="color: var(--success-text);">EGP {{ reservation.paid_amount|floatformat:2 }}</td>
+        <td style="color: var(--gold-light);">EGP {{ reservation.remaining_amount|floatformat:2 }}</td>
+        <td>
+          {% if reservation.status == "Pending" %}
+            <span class="badge badge-pending">Pending</span>
+          {% elif reservation.status == "Confirmed" %}
+            <span class="badge badge-confirmed">Confirmed</span>
+          {% elif reservation.status == "Cancelled" %}
+            <span class="badge badge-cancelled">Cancelled</span>
+          {% elif reservation.status == "In Progress" %}
+            <span class="badge badge-progress">In Progress</span>
+          {% elif reservation.status == "Completed" %}
+            <span class="badge badge-completed">Completed</span>
+          {% else %}
+            <span class="badge">{{ reservation.status }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'reservation_details' reservation.reservation_id %}" class="btn btn-outline btn-sm">
+            Details
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <h3>No Reservations Yet</h3>
+    <p>You haven't made any reservations. Explore our collection and book your first car.</p>
+    <a href="{% url 'customer_cars' %}" class="btn btn-primary">Browse Available Cars</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

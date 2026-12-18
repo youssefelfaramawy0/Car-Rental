@@ -1,0 +1,102 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Employee Payments | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Branch <span>Payments</span></h1>
+    <p>Confirm pending online payments and inspect reservation payment records.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'find_reservation' %}" class="btn btn-outline btn-sm">Find Reservation to Pay</a>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" action="{% url 'employee_payments' %}">
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="status">Filter by Payment Status</label>
+        <select id="status" name="status">
+          <option value="">All Payments</option>
+          <option value="Pending" {% if status_filter == "Pending" %}selected{% endif %}>Pending ({{ pending_online_count }} online)</option>
+          <option value="Completed" {% if status_filter == "Completed" %}selected{% endif %}>Completed</option>
+          <option value="Failed" {% if status_filter == "Failed" %}selected{% endif %}>Failed</option>
+          <option value="Refunded" {% if status_filter == "Refunded" %}selected{% endif %}>Refunded</option>
+        </select>
+      </div>
+      <div class="form-actions" style="margin-top: 0; justify-content: flex-start;">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        <a href="{% url 'employee_payments' %}" class="btn btn-secondary btn-sm">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if payments %}
+<div class="table-container">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Payment ID</th>
+        <th>Reservation</th>
+        <th>Customer</th>
+        <th>Car</th>
+        <th>Date</th>
+        <th>Method</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for payment in payments %}
+      <tr>
+        <td><strong style="color: var(--gold-light);">#{{ payment.payment_id }}</strong></td>
+        <td>#{{ payment.reservation.reservation_id }}</td>
+        <td>{{ payment.reservation.customer.full_name }}<br /><small style="color: var(--text-secondary);">{{ payment.reservation.customer.phone_number }}</small></td>
+        <td>{{ payment.reservation.car.brand }} {{ payment.reservation.car.model }}</td>
+        <td>{{ payment.payment_date|date:"d M Y, h:i A" }}</td>
+        <td>{{ payment.payment_method }}</td>
+        <td>EGP {{ payment.amount|floatformat:2 }}</td>
+        <td>
+          {% if payment.payment_status == "Pending" %}
+            <span class="badge badge-pending">Pending</span>
+          {% elif payment.payment_status == "Completed" %}
+            <span class="badge badge-completed-payment">Completed</span>
+          {% elif payment.payment_status == "Failed" %}
+            <span class="badge badge-failed">Failed</span>
+          {% else %}
+            <span class="badge badge-refunded">{{ payment.payment_status }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="table-actions">
+            <a href="{% url 'staff_reservation_details' payment.reservation.reservation_id %}" class="btn btn-outline btn-sm">Reservation</a>
+            {% if payment.payment_method == "Online" and payment.payment_status == "Pending" and payment.reservation.status != "Cancelled" %}
+            <form
+              method="POST"
+              action="{% url 'confirm_payment' payment.payment_id %}"
+              data-confirm="Confirm online payment #{{ payment.payment_id }} of EGP {{ payment.amount|floatformat:2 }}?"
+            >
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary btn-sm">Confirm</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <h3>No Payments Found</h3>
+    <p>No payments match the selected filter.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

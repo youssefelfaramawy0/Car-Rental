@@ -1,0 +1,234 @@
+{% extends "base_dashboard.html" %}
+{% load static %}
+
+{% block title %}Admin BI Dashboard | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Executive <span>BI Dashboard</span></h1>
+    <p>Real-time business intelligence across fleet, reservations, offices, and collected revenue.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'admin_reports' %}" class="btn btn-outline btn-sm">System Reports</a>
+    <a href="{% url 'financial_analytics' %}" class="btn btn-primary btn-sm">Detailed Analytics →</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px"><h2>Pending requests ({{ pending_count }}) · <a href="{% url 'pending_requests' %}">View all</a></h2>
+{% include "rental/_pending_table.html" with rows=pending_top %}</div>
+
+<!-- Date & Scope Filter Bar -->
+<div class="filter-bar">
+  <form method="GET" action="{% url 'admin_dashboard' %}">
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="start_date">From Date</label>
+        <input type="date" id="start_date" name="start_date" value="{{ filters.start_date_str }}" />
+      </div>
+      <div class="form-group">
+        <label for="end_date">To Date</label>
+        <input type="date" id="end_date" name="end_date" value="{{ filters.end_date_str }}" />
+      </div>
+      <div class="form-group">
+        <label for="office">Office</label>
+        <select id="office" name="office">
+          <option value="">All Offices</option>
+          {% for o in filters.offices %}
+          <option value="{{ o.office_id }}" {% if filters.office_id == o.office_id|stringformat:"s" %}selected{% endif %}>{{ o.office_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-actions" style="margin-top: 0; justify-content: flex-start;">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- 14 KPI Cards -->
+<div class="kpi-grid-bi">
+  <div class="kpi-card-bi"><span class="stat-label">Total Customers</span><div class="stat-value">{{ total_customers }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Total Employees</span><div class="stat-value">{{ total_employees }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Total Cars</span><div class="stat-value">{{ total_cars }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Available Cars</span><div class="stat-value" style="color: var(--success-text);">{{ available_cars }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Unavailable Cars</span><div class="stat-value" style="color: var(--danger-text);">{{ unavailable_cars }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Total Offices</span><div class="stat-value">{{ total_offices }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Total Reservations</span><div class="stat-value">{{ total_reservations }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Active Rentals</span><div class="stat-value" style="color: var(--info-text);">{{ active_rentals_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Completed Rentals</span><div class="stat-value" style="color: var(--completed-text);">{{ completed_rentals_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Pending Reservations</span><div class="stat-value" style="color: var(--warning-text);">{{ pending_reservations_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Cancelled Reservations</span><div class="stat-value" style="color: var(--danger-text);">{{ cancelled_reservations_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Total Revenue (Received)</span><div class="stat-value">EGP {{ total_revenue|floatformat:0 }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Completed Payments</span><div class="stat-value">{{ completed_payments_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Outstanding Payments</span><div class="stat-value" style="color: var(--warning-text);">EGP {{ outstanding_payments|floatformat:0 }}</div></div>
+</div>
+
+<!-- 6 Main BI Charts -->
+<div class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-card-header"><h3>Monthly Revenue Trend (EGP)</h3></div>
+    <div class="chart-wrap"><canvas id="chartMonthlyRevenue"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><h3>Monthly Reservations Trend</h3></div>
+    <div class="chart-wrap"><canvas id="chartMonthlyReservations"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><h3>Revenue by Office (EGP)</h3></div>
+    <div class="chart-wrap"><canvas id="chartOfficeRevenue"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><h3>Cars by Category</h3></div>
+    <div class="chart-wrap"><canvas id="chartCarsCategory"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><h3>Reservation Status Distribution</h3></div>
+    <div class="chart-wrap"><canvas id="chartResStatus"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><h3>Payment Methods Distribution (EGP)</h3></div>
+    <div class="chart-wrap"><canvas id="chartPayMethods"></canvas></div>
+  </div>
+</div>
+
+<!-- Top Performing Cars & Office Performance -->
+<div class="charts-grid">
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2>Top Performing Cars</h2>
+      <p>Ranked by reservation volume and collected revenue.</p>
+    </div>
+    <div class="table-container" style="border: none;">
+      <table class="data-table" style="min-width: 440px;">
+        <thead><tr><th>Vehicle</th><th>Category</th><th>Bookings</th><th>Revenue</th></tr></thead>
+        <tbody>
+          {% for car in top_cars %}
+          <tr>
+            <td><strong>{{ car.brand }} {{ car.model }}</strong><br /><small style="color: var(--text-secondary);">{{ car.plate_number }}</small></td>
+            <td>{{ car.category.category_name }}</td>
+            <td>{{ car.res_count }}</td>
+            <td style="color: var(--gold-light);">EGP {{ car.revenue|default:0|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4"><div class="empty-state" style="padding: 20px;"><p style="margin:0;">No car performance data yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2>Office Performance</h2>
+      <p>Fleet size, pickup volume, and collected revenue per branch.</p>
+    </div>
+    <div class="table-container" style="border: none;">
+      <table class="data-table" style="min-width: 440px;">
+        <thead><tr><th>Office</th><th>Cars</th><th>Bookings</th><th>Revenue</th></tr></thead>
+        <tbody>
+          {% for office in office_performance %}
+          <tr>
+            <td><strong>{{ office.office_name }}</strong><br /><small style="color: var(--text-secondary);">{{ office.city }}</small></td>
+            <td>{{ office.car_count }}</td>
+            <td>{{ office.res_count }}</td>
+            <td style="color: var(--gold-light);">EGP {{ office.revenue|default:0|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4"><div class="empty-state" style="padding: 20px;"><p style="margin:0;">No office data available.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Reservations, Recent Payments, Recent Customers -->
+<div class="card" style="margin-top: 24px;">
+  <div class="card-header">
+    <h2>Recent Reservations</h2>
+  </div>
+  <div class="table-container" style="border: none;">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Pickup Date</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in recent_reservations %}
+        <tr>
+          <td>#{{ r.reservation_id }}</td>
+          <td>{{ r.customer.full_name }}</td>
+          <td>{{ r.car.brand }} {{ r.car.model }}</td>
+          <td>{{ r.pickup_date|date:"d M Y" }}</td>
+          <td>EGP {{ r.total_cost|floatformat:2 }}</td>
+          <td><span class="badge {% if r.status == 'Pending' %}badge-pending{% elif r.status == 'Confirmed' %}badge-confirmed{% elif r.status == 'In Progress' %}badge-progress{% elif r.status == 'Completed' %}badge-completed{% else %}badge-cancelled{% endif %}">{{ r.status }}</span></td>
+          <td><a href="{% url 'staff_reservation_details' r.reservation_id %}" class="btn btn-outline btn-sm">Details</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state" style="padding: 20px;"><p style="margin:0;">No reservations found.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="charts-grid" style="margin-top: 24px;">
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header"><h2>Recent Payments</h2></div>
+    <div class="table-container" style="border: none;">
+      <table class="data-table" style="min-width: 440px;">
+        <thead><tr><th>ID</th><th>Customer</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for p in recent_payments %}
+          <tr>
+            <td>#{{ p.payment_id }}</td>
+            <td>{{ p.reservation.customer.full_name }}</td>
+            <td>{{ p.payment_method }}</td>
+            <td>EGP {{ p.amount|floatformat:2 }}</td>
+            <td><span class="badge {% if p.payment_status == 'Completed' %}badge-completed-payment{% elif p.payment_status == 'Pending' %}badge-pending{% else %}badge-failed{% endif %}">{{ p.payment_status }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5"><div class="empty-state" style="padding: 20px;"><p style="margin:0;">No payments found.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header"><h2>Recent Customers</h2></div>
+    <div class="table-container" style="border: none;">
+      <table class="data-table" style="min-width: 440px;">
+        <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for c in recent_customers %}
+          <tr>
+            <td>#{{ c.user_id }}</td>
+            <td><strong>{{ c.full_name }}</strong><br /><small style="color: var(--text-secondary);">{{ c.email }}</small></td>
+            <td>{{ c.phone_number }}</td>
+            <td>{% if c.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-disabled">Disabled</span>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4"><div class="empty-state" style="padding: 20px;"><p style="margin:0;">No customers yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/bi_charts.js' %}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const data = {{ charts_json|safe }};
+    LuxuryBI.renderLine("chartMonthlyRevenue", data.monthLabels, data.monthlyRevenue, "Revenue (EGP)");
+    LuxuryBI.renderBar("chartMonthlyReservations", data.monthLabels, data.monthlyReservations, "Reservations");
+    LuxuryBI.renderBar("chartOfficeRevenue", data.officeLabels, data.officeRevenue, "Revenue (EGP)");
+    LuxuryBI.renderDoughnut("chartCarsCategory", data.categoryLabels, data.categoryCounts);
+    LuxuryBI.renderDoughnut("chartResStatus", data.statusLabels, data.statusCounts);
+    LuxuryBI.renderDoughnut("chartPayMethods", data.methodLabels, data.methodTotals);
+  });
+</script>
+{% endblock %}

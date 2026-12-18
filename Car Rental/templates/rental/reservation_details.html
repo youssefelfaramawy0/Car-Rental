@@ -1,0 +1,243 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Reservation #{{ reservation.reservation_id }} | Car Rental{% endblock %}
+
+{% block extra_css %}
+<style>
+  .details-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+
+  .summary-row strong {
+    color: var(--text-main);
+    text-align: right;
+  }
+
+  .summary-row.remaining strong {
+    color: var(--gold-primary);
+    font-size: 18px;
+  }
+
+  .notice {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.65;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 850px) {
+    .details-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<a href="{% url 'my_reservations' %}" class="back-link">← Back to My Reservations</a>
+
+<div class="page-header">
+  <div>
+    <h1>Reservation <span>#{{ reservation.reservation_id }}</span></h1>
+    <p>Booked on {{ reservation.reservation_date|date:"d M Y" }}</p>
+  </div>
+</div>
+
+<div class="details-grid">
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2>Reservation Information</h2>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-label">Reservation ID</span>
+          <span class="info-value">#{{ reservation.reservation_id }}</span>
+        </div>
+
+        <div class="info-item">
+          <span class="info-label">Status</span>
+          <span class="info-value">
+            {% if reservation.status == "Pending" %}
+              <span class="badge badge-pending">Pending</span>
+            {% elif reservation.status == "Confirmed" %}
+              <span class="badge badge-confirmed">Confirmed</span>
+            {% elif reservation.status == "Cancelled" %}
+              <span class="badge badge-cancelled">Cancelled</span>
+            {% elif reservation.status == "In Progress" %}
+              <span class="badge badge-progress">In Progress</span>
+            {% elif reservation.status == "Completed" %}
+              <span class="badge badge-completed">Completed</span>
+            {% else %}
+              <span class="badge">{{ reservation.status }}</span>
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="info-item">
+          <span class="info-label">Pickup Date</span>
+          <span class="info-value">{{ reservation.pickup_date|date:"d M Y" }}</span>
+        </div>
+
+        <div class="info-item">
+          <span class="info-label">Return Date</span>
+          <span class="info-value">{{ reservation.return_date|date:"d M Y" }}</span>
+        </div>
+
+        <div class="info-item">
+          <span class="info-label">Pickup Office</span>
+          <span class="info-value">{{ reservation.pickup_office.office_name }} ({{ reservation.pickup_office.city }})</span>
+        </div>
+
+        <div class="info-item">
+          <span class="info-label">Return Office</span>
+          <span class="info-value">{{ reservation.return_office.office_name }} ({{ reservation.return_office.city }})</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>{{ reservation.car.brand }} {{ reservation.car.model }}</h2>
+        <p>{{ reservation.car.category.category_name }}</p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item"><span class="info-label">Year</span><span class="info-value">{{ reservation.car.year }}</span></div>
+        <div class="info-item"><span class="info-label">Color</span><span class="info-value">{{ reservation.car.color }}</span></div>
+        <div class="info-item"><span class="info-label">Plate Number</span><span class="info-value">{{ reservation.car.plate_number }}</span></div>
+        <div class="info-item"><span class="info-label">Daily Rate</span><span class="info-value">EGP {{ reservation.car.daily_rate|floatformat:2 }}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Payment History</h2>
+      </div>
+
+      {% if payments %}
+      <div class="table-container" style="border: none;">
+        <table class="data-table" style="min-width: 520px;">
+          <thead>
+            <tr>
+              <th>Payment ID</th>
+              <th>Date</th>
+              <th>Method</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+            <tr>
+              <td>#{{ payment.payment_id }}</td>
+              <td>{{ payment.payment_date|date:"d M Y, h:i A" }}</td>
+              <td>{{ payment.payment_method }}</td>
+              <td>EGP {{ payment.amount|floatformat:2 }}</td>
+              <td>
+                {% if payment.payment_status == "Completed" %}
+                  <span class="badge badge-completed-payment">Completed</span>
+                {% elif payment.payment_status == "Pending" %}
+                  <span class="badge badge-pending">Pending</span>
+                {% elif payment.payment_status == "Failed" %}
+                  <span class="badge badge-failed">Failed</span>
+                {% elif payment.payment_status == "Refunded" %}
+                  <span class="badge badge-refunded">Refunded</span>
+                {% else %}
+                  <span class="badge">{{ payment.payment_status }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding: 25px 10px;">
+        <p style="margin-bottom: 0;">No payments have been recorded for this reservation yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2>Payment Summary</h2>
+      </div>
+
+      <div class="summary-row"><span>Reservation Cost</span><strong>EGP {{ reservation.total_cost|floatformat:2 }}</strong></div>
+      <div class="summary-row"><span>Additional Charges</span><strong>EGP {{ additional_charges|floatformat:2 }}</strong></div>
+      <div class="summary-row"><span>Total Due</span><strong>EGP {{ total_due|floatformat:2 }}</strong></div>
+      <div class="summary-row"><span>Total Paid</span><strong>EGP {{ total_paid|floatformat:2 }}</strong></div>
+      <div class="summary-row remaining" style="border-bottom: none;"><span>Remaining Amount</span><strong>EGP {{ remaining_amount|floatformat:2 }}</strong></div>
+    </div>
+
+    {% if remaining_amount > 0 and reservation.status != "Cancelled" %}
+    <div class="card">
+      <div class="card-header">
+        <h2>Make Online Payment</h2>
+        <p>Pay all or part of your remaining balance.</p>
+      </div>
+
+      <form method="POST" action="{% url 'record_payment' reservation.reservation_id %}">
+        {% csrf_token %}
+        <input type="hidden" name="payment_method" value="Online" />
+
+        <div class="form-group">
+          <label for="payment_amount">Amount (EGP)</label>
+          <input
+            type="number"
+            id="payment_amount"
+            name="amount"
+            min="0.01"
+            max="{{ remaining_amount }}"
+            step="0.01"
+            value="{{ remaining_amount }}"
+            required
+          />
+          <p class="form-hint">Maximum payable amount: EGP {{ remaining_amount|floatformat:2 }}</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Submit Online Payment</button>
+        <p class="notice">Online payments remain Pending until confirmed by staff.</p>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Reservation Actions</h2>
+      </div>
+
+      {% if reservation.status == "Pending" or reservation.status == "Confirmed" %}
+      <form
+        method="POST"
+        action="{% url 'cancel_reservation' reservation.reservation_id %}"
+        data-confirm="Are you sure you want to cancel Reservation #{{ reservation.reservation_id }}?"
+      >
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-block">Cancel Reservation</button>
+      </form>
+      <p class="notice">You can cancel while Pending or Confirmed before pickup date.</p>
+      {% else %}
+      <p class="notice" style="margin-top: 0;">No actions are currently available for this reservation.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

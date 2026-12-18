@@ -1,0 +1,341 @@
+{% load static icons %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Account | Car Rental</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/luxury.css' %}" />
+    <style>
+      body {
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+      }
+
+      .auth-wrapper {
+        width: 100%;
+        max-width: 1020px;
+        min-height: 640px;
+        display: grid;
+        grid-template-columns: 0.88fr 1.12fr;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+      }
+
+      .brand-section {
+        background: linear-gradient(145deg, #0b0f14, #12171e);
+        padding: 48px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-right: 1px solid var(--border-color);
+      }
+
+      .brand-content h2 {
+        font-size: 36px;
+        line-height: 1.15;
+        margin-bottom: 14px;
+      }
+
+      .brand-content h2 span {
+        color: var(--gold);
+      }
+
+      .brand-content > p {
+        color: var(--text-muted);
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      .brand-features {
+        margin-top: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .feature-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .feature-icon {
+        width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-sm);
+        background: rgba(217, 166, 80, 0.12);
+        border: 1px solid rgba(217, 166, 80, 0.3);
+        color: var(--gold);
+      }
+
+      .feature-row h3 {
+        font-size: 14px;
+        margin-bottom: 2px;
+      }
+
+      .feature-row p {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .form-section {
+        padding: 42px 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .form-header {
+        margin-bottom: 24px;
+      }
+
+      .form-header h1 {
+        font-size: 27px;
+        margin-bottom: 6px;
+      }
+
+      .form-header h1 span {
+        color: var(--gold);
+      }
+
+      .form-header p {
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      .auth-footer {
+        text-align: center;
+        margin-top: 22px;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+
+      .auth-footer a {
+        color: var(--gold);
+        font-weight: 700;
+      }
+
+      @media (max-width: 850px) {
+        .auth-wrapper {
+          max-width: 540px;
+          grid-template-columns: 1fr;
+        }
+
+        .brand-section {
+          padding: 28px;
+          border-right: none;
+          border-bottom: 1px solid var(--border-color);
+          gap: 18px;
+        }
+
+        .brand-features,
+        .brand-copy-footer {
+          display: none;
+        }
+
+        .form-section {
+          padding: 30px 24px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="auth-wrapper">
+      <section class="brand-section">
+        {% include "partials/brand_logo.html" %}
+
+        <div class="brand-content">
+          <h2>Drive Your Journey <span>in Style.</span></h2>
+          <p>
+            Join Car Rental to reserve executive vehicles, track bookings,
+            and manage payments effortlessly.
+          </p>
+
+          <div class="brand-features">
+            <div class="feature-row">
+              <div class="feature-icon">{% icon 'shield' 18 %}</div>
+              <div>
+                <h3>Trusted &amp; Secure</h3>
+                <p>Your account and bookings are protected.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon">{% icon 'star' 18 %}</div>
+              <div>
+                <h3>Premium Experience</h3>
+                <p>Quality and comfort across every category.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon">{% icon 'map-pin' 18 %}</div>
+              <div>
+                <h3>Multiple Locations</h3>
+                <p>Pick up and return at different offices.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="brand-copy-footer" style="color: var(--text-muted); font-size: 12px;">
+          &copy; {% now "Y" %} Car Rental. All rights reserved.
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="form-header">
+          <a href="{% url 'home' %}" class="back-link">{% icon 'arrow-left' 15 %} Back to Home</a>
+          <h1>Create Your <span>Account</span></h1>
+          <p>Join us and start your journey today.</p>
+        </div>
+
+        <div id="clientError" class="alert alert-error" style="display: none;"></div>
+
+        {% if messages %}
+        <div style="margin-bottom: 16px;">
+          {% for message in messages %}
+          <div class="alert {% if 'success' in message.tags %}alert-success{% else %}alert-error{% endif %}">
+            <span class="alert-content">{% icon 'alert-circle' 16 %} {{ message }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <form id="registerForm" method="post">
+          {% csrf_token %}
+
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="name">Full Name</label>
+              <input type="text" id="name" name="full_name" placeholder="Enter your full name" autocomplete="name" required />
+            </div>
+
+            <div class="form-group">
+              <label for="registerEmail">Email Address</label>
+              <input type="email" id="registerEmail" name="email" placeholder="example@email.com" autocomplete="email" required />
+            </div>
+
+            <div class="form-group">
+              <label for="phonenumber">Phone Number</label>
+              <input type="tel" id="phonenumber" name="phone_number" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel" required />
+            </div>
+
+            <div class="form-group full-width">
+              <label for="address">Address</label>
+              <input type="text" id="address" name="address" placeholder="Enter your address" autocomplete="street-address" />
+            </div>
+
+            <div class="form-group">
+              <label for="registerPassword">Password</label>
+              <input type="password" id="registerPassword" name="password" placeholder="Minimum 8 characters" autocomplete="new-password" required />
+            </div>
+
+            <div class="form-group">
+              <label for="confirmPassword">Confirm Password</label>
+              <input type="password" id="confirmPassword" name="confirm_password" placeholder="Confirm password" autocomplete="new-password" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" style="padding: 13px; margin-top: 18px;">
+            Create Account {% icon 'arrow-right' 16 %}
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          Already have an account? <a href="{% url 'login' %}">Login</a>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      function showRegisterError(msg, el) {
+        const box = document.getElementById("clientError");
+        if (box) {
+          box.textContent = msg;
+          box.style.display = "flex";
+        }
+        if (el) el.focus();
+      }
+
+      function validate_register() {
+        const name = document.getElementById("name");
+        const email = document.getElementById("registerEmail");
+        const phone = document.getElementById("phonenumber");
+        const password = document.getElementById("registerPassword");
+        const confirmPassword = document.getElementById("confirmPassword");
+        const box = document.getElementById("clientError");
+        if (box) box.style.display = "none";
+
+        if (name.value.trim().length < 2) {
+          showRegisterError("Please enter a valid full name.", name);
+          return false;
+        }
+        if (!email.checkValidity()) {
+          showRegisterError("Please enter a valid email address.", email);
+          return false;
+        }
+        if (!/^01[0125]\d{8}$/.test(phone.value.trim())) {
+          showRegisterError("Invalid Egyptian phone number (e.g. 01012345678).", phone);
+          return false;
+        }
+        if (password.value.length < 8) {
+          showRegisterError("Password must be at least 8 characters long.", password);
+          return false;
+        }
+        if (password.value !== confirmPassword.value) {
+          showRegisterError("Passwords do not match.", confirmPassword);
+          return false;
+        }
+        return true;
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const form = document.getElementById("registerForm");
+        const phone = document.getElementById("phonenumber");
+        const password = document.getElementById("registerPassword");
+        const confirmPassword = document.getElementById("confirmPassword");
+
+        phone.addEventListener("input", function () {
+          phone.value = phone.value.replace(/\D/g, "").slice(0, 11);
+        });
+
+        function checkPasswordMatch() {
+          if (confirmPassword.value && confirmPassword.value !== password.value) {
+            confirmPassword.setCustomValidity("Passwords do not match.");
+          } else {
+            confirmPassword.setCustomValidity("");
+          }
+        }
+
+        confirmPassword.addEventListener("input", checkPasswordMatch);
+        password.addEventListener("input", checkPasswordMatch);
+
+        form.addEventListener("submit", function (event) {
+          if (!validate_register()) {
+            event.preventDefault();
+            return;
+          }
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Creating account...";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,147 @@
+{% extends "base_dashboard.html" %}
+{% load icons %}
+
+{% block title %}Rental Operations | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Rental <span>Operations</span></h1>
+    <p>Process confirmed vehicle pickups and complete active rental returns.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'find_reservation' %}" class="btn btn-outline btn-sm">{% icon 'search' 14 %} Find by Phone</a>
+    <a href="{% url 'employee_dashboard' %}" class="btn btn-secondary btn-sm">{% icon 'arrow-left' 14 %} Dashboard</a>
+  </div>
+</div>
+
+<!-- SECTION A: CONFIRMED RESERVATIONS - PICKUPS -->
+<section class="card">
+  <div class="card-header">
+    <h2>Confirmed Reservations — Pickups</h2>
+    <p>Start the rental once the customer arrives on or after the scheduled pickup date.</p>
+  </div>
+
+  <div class="table-container" style="border: none;">
+    <table class="data-table" style="min-width: 960px;">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Customer</th>
+          <th>Car</th>
+          <th>Pickup Office</th>
+          <th>Pickup Date</th>
+          <th>Return Office</th>
+          <th>Return Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reservation in confirmed_reservations %}
+        <tr>
+          <td><strong style="color: var(--gold-light);">#{{ reservation.reservation_id }}</strong></td>
+          <td>
+            <strong>{{ reservation.customer.full_name }}</strong><br />
+            <small style="color: var(--text-secondary);">{{ reservation.customer.phone_number }}</small>
+          </td>
+          <td>
+            <strong>{{ reservation.car.brand }} {{ reservation.car.model }}</strong><br />
+            <small style="color: var(--text-secondary);">{{ reservation.car.plate_number }}</small>
+          </td>
+          <td>{{ reservation.pickup_office.office_name }}</td>
+          <td>{{ reservation.pickup_date|date:"d M Y" }}</td>
+          <td>{{ reservation.return_office.office_name }}</td>
+          <td>{{ reservation.return_date|date:"d M Y" }}</td>
+          <td><span class="badge badge-confirmed">Confirmed</span></td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'staff_reservation_details' reservation.reservation_id %}" class="btn btn-outline btn-sm">Details</a>
+              <form
+                method="POST"
+                action="{% url 'start_rental' reservation.reservation_id %}"
+                data-confirm="Confirm vehicle pickup and start rental for Reservation #{{ reservation.reservation_id }}?"
+              >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">Start Rental</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state" style="padding: 28px;">
+              <h3>No Confirmed Pickups</h3>
+              <p style="margin-bottom: 0;">There are no confirmed reservations waiting for pickup.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- SECTION B: ACTIVE RENTALS - RETURNS -->
+<section class="card">
+  <div class="card-header">
+    <h2>Active Rentals — Returns</h2>
+    <p>Inspect returned vehicles, record condition notes and additional charges, and complete the rental.</p>
+  </div>
+
+  <div class="table-container" style="border: none;">
+    <table class="data-table" style="min-width: 960px;">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Customer</th>
+          <th>Car</th>
+          <th>Pickup Details</th>
+          <th>Expected Return</th>
+          <th>Return Office</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reservation in active_rentals %}
+        <tr>
+          <td><strong style="color: var(--gold-light);">#{{ reservation.reservation_id }}</strong></td>
+          <td>
+            <strong>{{ reservation.customer.full_name }}</strong><br />
+            <small style="color: var(--text-secondary);">{{ reservation.customer.phone_number }}</small>
+          </td>
+          <td>
+            <strong>{{ reservation.car.brand }} {{ reservation.car.model }}</strong><br />
+            <small style="color: var(--text-secondary);">{{ reservation.car.plate_number }}</small>
+          </td>
+          <td>
+            {{ reservation.pickup_office.office_name }}<br />
+            <small style="color: var(--text-secondary);">Picked up: {{ reservation.rental.actual_pickup_date|date:"d M Y, H:i" }}</small>
+          </td>
+          <td>{{ reservation.return_date|date:"d M Y" }}</td>
+          <td>{{ reservation.return_office.office_name }}</td>
+          <td><span class="badge badge-progress">In Progress</span></td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'staff_reservation_details' reservation.reservation_id %}" class="btn btn-outline btn-sm">Details</a>
+              <a href="{% url 'return_rental' reservation.reservation_id %}" class="btn btn-primary btn-sm">Return Car</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state" style="padding: 28px;">
+              <h3>No Active Rentals</h3>
+              <p style="margin-bottom: 0;">There are currently no active rentals waiting for return.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

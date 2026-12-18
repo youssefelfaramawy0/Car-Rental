@@ -1,0 +1,202 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Find Reservation | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Find Reservation <span>by Phone</span></h1>
+    <p>Look up a customer by their registered Egyptian mobile number and manage their reservations.</p>
+  </div>
+</div>
+
+<!-- Search Interface -->
+<div class="card">
+  <div class="card-header">
+    <h2>Search by Customer Phone Number</h2>
+    <p>Enter an 11-digit Egyptian phone number (e.g., 01012345678).</p>
+  </div>
+
+  <form method="GET" action="{% url 'find_reservation' %}" id="phoneSearchForm">
+    <div class="form-grid" style="align-items: end;">
+      <div class="form-group">
+        <label for="phone">Customer Phone Number</label>
+        <input
+          type="tel"
+          id="phone"
+          name="phone"
+          value="{{ phone_query }}"
+          placeholder="01XXXXXXXXX"
+          maxlength="11"
+          pattern="01[0125][0-9]{8}"
+          title="Enter a valid 11-digit Egyptian phone number starting with 010, 011, 012, or 015"
+          required
+        />
+      </div>
+      <div class="form-actions" style="margin-top: 0; justify-content: flex-start;">
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if search_submitted %}
+          <a href="{% url 'find_reservation' %}" class="btn btn-secondary">Clear</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if error_message %}
+<div class="alert alert-error">
+  <span>{{ error_message }}</span>
+</div>
+{% endif %}
+
+{% if customer %}
+<!-- Customer Information -->
+<div class="card">
+  <div class="card-header">
+    <h2>Customer Information</h2>
+    <p>Account #{{ customer.user_id }}</p>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item">
+      <span class="info-label">Full Name</span>
+      <span class="info-value">{{ customer.full_name }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Phone Number</span>
+      <span class="info-value">{{ customer.phone_number }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Email</span>
+      <span class="info-value">{{ customer.email }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Address</span>
+      <span class="info-value">{{ customer.address|default:"Not provided" }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Reservations -->
+<div class="card">
+  <div class="card-header">
+    <h2>Customer Reservations ({{ reservations|length }})</h2>
+    <p>All bookings associated with {{ customer.full_name }}.</p>
+  </div>
+
+  {% if reservations %}
+  <div class="table-container" style="border: none;">
+    <table class="data-table" style="min-width: 1080px;">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Vehicle</th>
+          <th>Pickup / Return Office</th>
+          <th>Pickup Date</th>
+          <th>Return Date</th>
+          <th>Total Cost</th>
+          <th>Paid</th>
+          <th>Remaining</th>
+          <th>Reservation Status</th>
+          <th>Payment Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for res in reservations %}
+        <tr>
+          <td><strong style="color: var(--gold-light);">#{{ res.reservation_id }}</strong></td>
+          <td>
+            <strong>{{ res.car.brand }} {{ res.car.model }}</strong><br />
+            <small style="color: var(--text-secondary);">{{ res.car.plate_number }}</small>
+          </td>
+          <td>
+            <small>{{ res.pickup_office.office_name }}</small><br />
+            <small style="color: var(--text-secondary);">→ {{ res.return_office.office_name }}</small>
+          </td>
+          <td>{{ res.pickup_date|date:"d M Y" }}</td>
+          <td>{{ res.return_date|date:"d M Y" }}</td>
+          <td>EGP {{ res.total_cost|floatformat:2 }}</td>
+          <td style="color: var(--success-text);">EGP {{ res.paid_amount|floatformat:2 }}</td>
+          <td style="color: var(--gold-light);">EGP {{ res.remaining_amount|floatformat:2 }}</td>
+          <td>
+            {% if res.status == "Pending" %}
+              <span class="badge badge-pending">Pending</span>
+            {% elif res.status == "Confirmed" %}
+              <span class="badge badge-confirmed">Confirmed</span>
+            {% elif res.status == "In Progress" %}
+              <span class="badge badge-progress">In Progress</span>
+            {% elif res.status == "Completed" %}
+              <span class="badge badge-completed">Completed</span>
+            {% else %}
+              <span class="badge badge-cancelled">{{ res.status }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if res.payment_status_label == "Paid" %}
+              <span class="badge badge-completed-payment">Paid</span>
+            {% elif res.payment_status_label == "Partial" %}
+              <span class="badge badge-pending">Partial</span>
+            {% elif res.payment_status_label == "Cancelled" %}
+              <span class="badge badge-cancelled">Cancelled</span>
+            {% else %}
+              <span class="badge badge-failed">Unpaid</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'staff_reservation_details' res.reservation_id %}" class="btn btn-outline btn-sm">
+                View Details
+              </a>
+
+              {% if res.can_start_rental %}
+              <form
+                method="POST"
+                action="{% url 'start_rental' res.reservation_id %}"
+                data-confirm="Confirm pickup and start rental for Reservation #{{ res.reservation_id }}?"
+              >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">Start Rental</button>
+              </form>
+              {% endif %}
+
+              {% if res.can_return_car %}
+              <a href="{% url 'return_rental' res.reservation_id %}" class="btn btn-primary btn-sm">
+                Return Car
+              </a>
+              {% endif %}
+
+              {% if res.can_record_payment %}
+              <a href="{% url 'staff_reservation_details' res.reservation_id %}#record-payment" class="btn btn-secondary btn-sm">
+                Record Payment
+              </a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding: 30px;">
+    <h3>No Reservations Found</h3>
+    <p style="margin-bottom: 0;">This customer does not have any reservations yet.</p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const phoneInput = document.getElementById("phone");
+    if (phoneInput) {
+      phoneInput.addEventListener("input", function () {
+        phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 11);
+      });
+    }
+  });
+</script>
+{% endblock %}

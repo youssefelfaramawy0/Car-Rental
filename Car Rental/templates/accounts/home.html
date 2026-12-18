@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% load static car_media icons %}
+
+{% block title %}Car Rental | Home{% endblock %}
+
+{% block extra_css %}
+<style>
+  .hero-section {
+    position: relative;
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    padding: 64px 4%;
+    background:
+      linear-gradient(
+        90deg,
+        rgba(11, 15, 20, 0.96) 0%,
+        rgba(11, 15, 20, 0.82) 38%,
+        rgba(11, 15, 20, 0.25) 75%,
+        rgba(11, 15, 20, 0.12) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(11, 15, 20, 0.4) 0%,
+        rgba(11, 15, 20, 0) 28%,
+        rgba(11, 15, 20, 0.92) 100%
+      ),
+      url("{% static 'images/hero-city-sedan.jpg' %}") right center / cover no-repeat;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .hero-inner {
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .hero-content {
+    max-width: 540px;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(36px, 4.8vw, 56px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.5px;
+    margin-bottom: 16px;
+  }
+
+  .hero-content h1 span {
+    display: block;
+    color: var(--gold);
+  }
+
+  .hero-content p {
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1.65;
+    margin-bottom: 28px;
+  }
+
+  .hero-cta {
+    padding: 13px 26px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+
+  /* SECTIONS */
+  .home-section {
+    max-width: 1320px;
+    width: 92%;
+    margin: 44px auto;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .section-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title-wrap h2 {
+    font-size: clamp(22px, 2.5vw, 26px);
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .section-dash {
+    width: 28px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  .view-all-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 600;
+    transition: var(--transition);
+  }
+
+  .view-all-link:hover {
+    color: var(--gold);
+  }
+
+  /* POPULAR CARS: 4-CARD ROW */
+  .popular-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+
+  .popular-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition);
+  }
+
+  .popular-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-3px);
+  }
+
+  .popular-img-wrap {
+    height: 155px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #0d1219;
+    margin-bottom: 14px;
+  }
+
+  .popular-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+
+  .popular-card:hover .popular-img-wrap img {
+    transform: scale(1.04);
+  }
+
+  .popular-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 6px;
+  }
+
+  .popular-price {
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    white-space: nowrap;
+  }
+
+  .popular-price span {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 12px;
+  }
+
+  .popular-card-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* OFFICES SECTION */
+  .offices-panel {
+    display: grid;
+    grid-template-columns: 0.95fr 1.25fr;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .offices-visual {
+    min-height: 290px;
+    background:
+      linear-gradient(135deg, rgba(11, 15, 20, 0.25), rgba(11, 15, 20, 0.65)),
+      url("{% static 'images/office-showroom.jpg' %}") center center / cover no-repeat;
+  }
+
+  .offices-body {
+    padding: 28px;
+  }
+
+  .offices-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+  }
+
+  .office-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    transition: var(--transition);
+  }
+
+  .office-card:hover {
+    border-color: var(--gold);
+  }
+
+  .office-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--gold);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .office-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  @media (max-width: 1100px) {
+    .popular-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .offices-panel {
+      grid-template-columns: 1fr;
+    }
+
+    .offices-visual {
+      min-height: 220px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hero-section {
+      min-height: 400px;
+      padding: 44px 5%;
+      background-position: 68% center;
+    }
+
+    .popular-grid,
+    .offices-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .offices-body {
+      padding: 20px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION -->
+<section class="hero-section">
+  <div class="hero-inner">
+    <div class="hero-content">
+      <h1>
+        Drive Your Journey
+        <span>in Style</span>
+      </h1>
+      <p>Premium cars. Best rates. Anywhere you go.</p>
+      {% if user.role != "Admin" and user.role != "Employee" %}<a href="{% url 'customer_cars' %}" class="btn btn-primary hero-cta">
+        Book Now {% icon 'arrow-right' 16 %}
+      </a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- POPULAR CARS -->
+<section class="home-section">
+  <div class="section-head">
+    <div class="section-title-wrap">
+      <h2>Popular Cars</h2>
+      <span class="section-dash" aria-hidden="true"></span>
+    </div>
+    {% if user.role != "Employee" %}<a href="{% url 'customer_cars' %}" class="view-all-link">
+      View All Cars {% icon 'arrow-right' 15 %}
+    </a>{% endif %}
+  </div>
+
+  <div class="popular-grid">
+    {% for car in popular_cars %}
+    <article class="popular-card">
+      <div class="popular-img-wrap">
+        <img src="{% car_image_url car %}" alt="{{ car.brand }} {{ car.model }}" loading="lazy" />
+      </div>
+      <h3>{{ car.brand }} {{ car.model }}</h3>
+      <div class="popular-price money">
+        EGP {{ car.daily_rate|floatformat:2 }} <span>/ day</span>
+      </div>
+      <div class="popular-card-footer">
+        {% if user.role != "Admin" and user.role != "Employee" %}<a href="{% url 'car_details' car.car_id %}" class="btn btn-primary btn-sm">
+          Book Now
+        </a>{% endif %}
+      </div>
+    </article>
+    {% empty %}
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="empty-state">
+        <h3>No Popular Cars Available</h3>
+        <p style="margin-bottom: 0;">Please check back soon or browse all cars.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- OUR OFFICES -->
+<section class="home-section" id="offices">
+  <div class="offices-panel">
+    <div class="offices-visual" role="img" aria-label="Car Rental Branch Showroom"></div>
+    <div class="offices-body">
+      <div class="section-title-wrap">
+        <h2>Our Offices</h2>
+        <span class="section-dash" aria-hidden="true"></span>
+      </div>
+      <p style="color: var(--text-muted); font-size: 13px; margin-top: 8px;">
+        Pick up your vehicle from any branch and return it at your most convenient location.
+      </p>
+
+      <div class="offices-grid">
+        {% for office in offices %}
+        <div class="office-card">
+          <div class="office-card-title">
+            {% icon 'building' 15 %}
+            <span>{{ office.office_name }}</span>
+          </div>
+          <div class="office-meta">
+            {% icon 'map-pin' 13 %}
+            <span>{{ office.city }} — {{ office.address }}</span>
+          </div>
+          <div class="office-meta">
+            {% icon 'phone' 13 %}
+            <span>{{ office.phone_number }}</span>
+          </div>
+        </div>
+        {% empty %}
+        <p style="color: var(--text-muted); font-size: 13px;">No branch offices listed yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

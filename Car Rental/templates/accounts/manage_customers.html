@@ -1,0 +1,93 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Manage Customers | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+    <div>
+      <h1>Manage <span>Customers</span></h1>
+      <p>Search customer accounts and control their active status.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{% url 'admin_dashboard' %}" class="btn btn-outline">← Back to Dashboard</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <form method="GET" action="{% url 'manage_customers' %}" class="form-grid" style="align-items: end;">
+      <div class="form-group">
+        <label for="search">Search Customers</label>
+        <input
+          type="text"
+          id="search"
+          name="search"
+          value="{{ search_query }}"
+          placeholder="Search by name, email, or phone number..."
+        />
+      </div>
+      <div class="form-actions" style="margin-top: 0; justify-content: flex-start;">
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if search_query %}
+          <a href="{% url 'manage_customers' %}" class="btn btn-secondary">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>Phone Number</th>
+          <th>Address</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for customer in customers %}
+        <tr>
+          <td>#{{ customer.user_id }}</td>
+          <td><strong>{{ customer.full_name }}</strong></td>
+          <td>{{ customer.email }}</td>
+          <td>{{ customer.phone_number }}</td>
+          <td>{{ customer.address|default:"Not provided" }}</td>
+          <td>
+            {% if customer.is_active %}
+              <span class="badge badge-active">Active</span>
+            {% else %}
+              <span class="badge badge-disabled">Disabled</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="table-actions">
+              <form
+                method="POST"
+                action="{% url 'toggle_customer_status' customer.user_id %}"
+                data-confirm="Are you sure you want to {% if customer.is_active %}deactivate{% else %}activate{% endif %} {{ customer.full_name }}'s account?"
+              >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm {% if customer.is_active %}btn-danger{% else %}btn-success{% endif %}">
+                  {% if customer.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <h3>No Customers Found</h3>
+              <p>{% if search_query %}No customers matched "{{ search_query }}".{% else %}There are no registered customers yet.{% endif %}</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block messages_block %}{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated and user.role == "Admin" or user.is_authenticated and user.role == "Employee" %}
+<div class="sidebar-mobile-bar">
+  <span style="color: var(--gold); font-weight: 700; font-size: 13px;">
+    {{ user.role }} Menu
+  </span>
+  <button
+    type="button"
+    class="btn btn-outline btn-sm"
+    id="sidebarToggleBtn"
+    aria-expanded="false"
+  >
+    {% icon 'menu' 16 %} Menu
+  </button>
+</div>
+{% endif %}
+
+<div class="{% if user.is_authenticated and user.role == 'Admin' or user.is_authenticated and user.role == 'Employee' %}app-shell{% else %}page-container{% endif %}">
+  {% if user.is_authenticated and user.role == "Admin" or user.is_authenticated and user.role == "Employee" %}
+  <aside class="sidebar" id="roleSidebar" aria-label="{{ user.role }} Sidebar">
+    <div>
+      {% with url_name=request.resolver_match.url_name %}
+
+      {% if user.role == "Admin" %}
+        <div class="sidebar-group">
+          <div class="sidebar-heading">Overview</div>
+          <ul class="sidebar-nav">
+            <li><a href="{% url 'admin_dashboard' %}" class="sidebar-link {% if url_name == 'admin_dashboard' %}active{% endif %}">{% icon 'layout-dashboard' 16 %} Dashboard</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-heading">Management</div>
+          <ul class="sidebar-nav">
+            <li><a href="{% url 'manage_customers' %}" class="sidebar-link {% if url_name == 'manage_customers' %}active{% endif %}">{% icon 'users' 16 %} Customers</a></li>
+            <li><a href="{% url 'manage_employees' %}" class="sidebar-link {% if url_name == 'manage_employees' %}active{% endif %}">{% icon 'user-check' 16 %} Employees</a></li>
+            <li><a href="{% url 'manage_payments' %}" class="sidebar-link {% if url_name == 'manage_payments' %}active{% endif %}">{% icon 'credit-card' 16 %} Payments</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-heading">Analytics</div>
+          <ul class="sidebar-nav">
+            <li><a href="{% url 'financial_analytics' %}" class="sidebar-link {% if url_name == 'financial_analytics' %}active{% endif %}">{% icon 'trending-up' 16 %} Financial</a></li>
+            <li><a href="{% url 'reservation_analytics' %}" class="sidebar-link {% if url_name == 'reservation_analytics' %}active{% endif %}">{% icon 'bar-chart' 16 %} Reservations</a></li>
+            <li><a href="{% url 'fleet_analytics' %}" class="sidebar-link {% if url_name == 'fleet_analytics' %}active{% endif %}">{% icon 'car' 16 %} Fleet</a></li>
+            <li><a href="{% url 'customer_analytics' %}" class="sidebar-link {% if url_name == 'customer_analytics' %}active{% endif %}">{% icon 'users' 16 %} Customers</a></li>
+            <li><a href="{% url 'office_analytics' %}" class="sidebar-link {% if url_name == 'office_analytics' %}active{% endif %}">{% icon 'map-pin' 16 %} Offices</a></li>
+          </ul>
+        </div>
+
+
+      {% elif user.role == "Employee" %}
+        <div class="sidebar-group">
+          <div class="sidebar-heading">Workspace</div>
+          <ul class="sidebar-nav">
+            <li><a href="{% url 'employee_dashboard' %}" class="sidebar-link {% if url_name == 'employee_dashboard' %}active{% endif %}">{% icon 'layout-dashboard' 16 %} Dashboard</a></li>
+          </ul>
+        </div>
+      {% endif %}
+
+      {% endwith %}
+    </div>
+  </aside>
+  {% endif %}
+
+  <div class="{% if user.is_authenticated and user.role == 'Admin' or user.is_authenticated and user.role == 'Employee' %}shell-main{% else %}customer-main{% endif %}">
+    {% if messages %}
+    <div style="margin-bottom: 20px;" role="status" aria-live="polite">
+      {% for message in messages %}
+      <div
+        class="alert {% if 'success' in message.tags %}alert-success{% elif 'error' in message.tags %}alert-error{% elif 'warning' in message.tags %}alert-warning{% else %}alert-info{% endif %}"
+      >
+        <span class="alert-content">{% icon 'alert-circle' 16 %} {{ message }}</span>
+        <button type="button" class="alert-close" aria-label="Dismiss">{% icon 'x' 16 %}</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block dashboard_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Employee Management | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+    <div>
+      <h1>Employee <span>Management</span></h1>
+      <p>Create employee accounts and control their active status.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{% url 'admin_dashboard' %}" class="btn btn-outline">← Back to Dashboard</a>
+    </div>
+  </div>
+
+  <!-- ADD EMPLOYEE -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Add New Employee</h2>
+      <p>Create a new employee account and provide login credentials.</p>
+    </div>
+
+    <form method="POST" action="{% url 'add_employee' %}">
+      {% csrf_token %}
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="emp_full_name">Full Name</label>
+          <input type="text" id="emp_full_name" name="full_name" placeholder="Enter full name" required />
+        </div>
+
+        <div class="form-group">
+          <label for="emp_email">Email Address</label>
+          <input type="email" id="emp_email" name="email" placeholder="example@email.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="emp_phone">Phone Number</label>
+          <input
+            type="tel"
+            id="emp_phone"
+            name="phone_number"
+            placeholder="01XXXXXXXXX"
+            pattern="01[0125][0-9]{8}"
+            maxlength="11"
+            title="Enter a valid Egyptian phone number (010, 011, 012, or 015 followed by 8 digits)"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="emp_password">Password</label>
+          <input type="password" id="emp_password" name="password" placeholder="Minimum 8 characters" minlength="8" required />
+        </div>
+
+        <div class="form-group full-width">
+          <label for="emp_address">Address</label>
+          <input type="text" id="emp_address" name="address" placeholder="Enter employee address (optional)" />
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">+ Add Employee</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- EMPLOYEES LIST -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Employees List</h2>
+      <p>View, activate, disable, or delete employee accounts.</p>
+    </div>
+
+    <div class="table-container" style="border: none;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for employee in employees %}
+          <tr>
+            <td>#{{ employee.user_id }}</td>
+            <td><strong>{{ employee.full_name }}</strong></td>
+            <td>{{ employee.email }}</td>
+            <td>{{ employee.phone_number }}</td>
+            <td>
+              {% if employee.is_active %}
+                <span class="badge badge-active">Active</span>
+              {% else %}
+                <span class="badge badge-disabled">Disabled</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="table-actions">
+                <form method="POST" action="{% url 'toggle_employee_status' employee.user_id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline">
+                    {% if employee.is_active %}Disable{% else %}Activate{% endif %}
+                  </button>
+                </form>
+
+                <form
+                  method="POST"
+                  action="{% url 'delete_employee' employee.user_id %}"
+                  data-confirm="Are you sure you want to delete employee {{ employee.full_name }}?"
+                >
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <h3>No Employees Found</h3>
+                <p>Use the form above to add your first employee.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

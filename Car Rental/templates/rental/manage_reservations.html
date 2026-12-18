@@ -1,0 +1,130 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Manage Reservations | Car Rental{% endblock %}
+
+{% block extra_css %}
+<style>
+  .month-section {
+    margin-bottom: 34px;
+  }
+
+  .month-title {
+    color: var(--gold-light);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+  }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+    <div>
+      <h1>Manage <span>Reservations</span></h1>
+      <p>Review and manage all customer reservations grouped by month.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{% url 'admin_dashboard' %}" class="btn btn-outline">← Dashboard</a>
+    </div>
+  </div>
+
+  {% for group in monthly_groups %}
+  <section class="month-section">
+    <h2 class="month-title">{{ group.month }}</h2>
+
+    <div class="table-container">
+      <table class="data-table" style="min-width: 1050px;">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Car</th>
+            <th>Pickup Office</th>
+            <th>Return Office</th>
+            <th>Pickup Date</th>
+            <th>Return Date</th>
+            <th>Total Cost</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reservation in group.reservations %}
+          <tr>
+            <td><strong style="color: var(--gold-light);">#{{ reservation.reservation_id }}</strong></td>
+            <td>{{ reservation.customer.full_name }}</td>
+            <td><strong>{{ reservation.car.brand }} {{ reservation.car.model }}</strong></td>
+            <td>{{ reservation.pickup_office.office_name }}</td>
+            <td>{{ reservation.return_office.office_name }}</td>
+            <td>{{ reservation.pickup_date|date:"d M Y" }}</td>
+            <td>{{ reservation.return_date|date:"d M Y" }}</td>
+            <td>EGP {{ reservation.total_cost|floatformat:2 }}</td>
+            <td>
+              {% if reservation.status == "Pending" %}
+                <span class="badge badge-pending">Pending</span>
+              {% elif reservation.status == "Confirmed" %}
+                <span class="badge badge-confirmed">Confirmed</span>
+              {% elif reservation.status == "Cancelled" %}
+                <span class="badge badge-cancelled">Cancelled</span>
+              {% elif reservation.status == "In Progress" %}
+                <span class="badge badge-progress">In Progress</span>
+              {% elif reservation.status == "Completed" %}
+                <span class="badge badge-completed">Completed</span>
+              {% else %}
+                <span class="badge">{{ reservation.status }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="table-actions">
+                <a href="{% url 'staff_reservation_details' reservation.reservation_id %}" class="btn btn-outline btn-sm">
+                  Details
+                </a>
+
+                {% if reservation.status == "Pending" %}
+                <form
+                  method="POST"
+                  action="{% url 'confirm_reservation' reservation.reservation_id %}"
+                  data-confirm="Confirm Reservation #{{ reservation.reservation_id }}?"
+                >
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-success btn-sm">Confirm</button>
+                </form>
+                {% endif %}
+
+                {% if reservation.status == "Pending" or reservation.status == "Confirmed" %}
+                <form
+                  method="POST"
+                  action="{% url 'admin_cancel_reservation' reservation.reservation_id %}"
+                  data-confirm="Are you sure you want to cancel Reservation #{{ reservation.reservation_id }}?"
+                >
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10">
+              <div class="empty-state" style="padding: 25px;">
+                <p style="margin-bottom: 0;">No reservations in this month.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% empty %}
+  <div class="card">
+    <div class="empty-state">
+      <h3>No Reservations Found</h3>
+      <p>There are currently no reservations to display.</p>
+    </div>
+  </div>
+  {% endfor %}
+{% endblock %}

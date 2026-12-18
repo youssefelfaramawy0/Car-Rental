@@ -1,0 +1,100 @@
+{% extends "base_dashboard.html" %}
+{% load static %}
+
+{% block title %}Reservation Analytics | Car Rental{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+  <div>
+    <h1>Reservation <span>Analytics</span></h1>
+    <p>Booking volume, status breakdown, cancellation rate, and top reserved vehicles.</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="GET">
+    <div class="filter-grid">
+      <div class="form-group"><label for="start_date">From Date</label><input type="date" id="start_date" name="start_date" value="{{ filters.start_date_str }}" /></div>
+      <div class="form-group"><label for="end_date">To Date</label><input type="date" id="end_date" name="end_date" value="{{ filters.end_date_str }}" /></div>
+      <div class="form-group">
+        <label for="office">Office</label>
+        <select id="office" name="office">
+          <option value="">All Offices</option>
+          {% for o in filters.offices %}<option value="{{ o.office_id }}" {% if filters.office_id == o.office_id|stringformat:"s" %}selected{% endif %}>{{ o.office_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">All Categories</option>
+          {% for c in filters.categories %}<option value="{{ c.category_id }}" {% if filters.category_id == c.category_id|stringformat:"s" %}selected{% endif %}>{{ c.category_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">All Statuses</option>
+          <option value="Pending" {% if filters.status == "Pending" %}selected{% endif %}>Pending</option>
+          <option value="Confirmed" {% if filters.status == "Confirmed" %}selected{% endif %}>Confirmed</option>
+          <option value="In Progress" {% if filters.status == "In Progress" %}selected{% endif %}>In Progress</option>
+          <option value="Completed" {% if filters.status == "Completed" %}selected{% endif %}>Completed</option>
+          <option value="Cancelled" {% if filters.status == "Cancelled" %}selected{% endif %}>Cancelled</option>
+        </select>
+      </div>
+      <div class="form-actions" style="margin-top:0;justify-content:flex-start;">
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'reservation_analytics' %}" class="btn btn-secondary btn-sm">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="kpi-grid-bi">
+  <div class="kpi-card-bi"><span class="stat-label">Total Reservations</span><div class="stat-value">{{ total_res }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Cancelled Reservations</span><div class="stat-value" style="color: var(--danger-text);">{{ cancelled_count }}</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Cancellation Rate</span><div class="stat-value" style="color: var(--warning-text);">{{ cancellation_rate }}%</div></div>
+  <div class="kpi-card-bi"><span class="stat-label">Avg Reservation Value</span><div class="stat-value">EGP {{ avg_res_value|floatformat:2 }}</div></div>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-card"><div class="chart-card-header"><h3>Reservations Over Time</h3></div><div class="chart-wrap"><canvas id="chartResMonth"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Reservations by Status</h3></div><div class="chart-wrap"><canvas id="chartResStatus"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Reservations by Office</h3></div><div class="chart-wrap"><canvas id="chartResOffice"></canvas></div></div>
+  <div class="chart-card"><div class="chart-card-header"><h3>Reservations by Car Category</h3></div><div class="chart-wrap"><canvas id="chartResCategory"></canvas></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>Most Reserved Cars</h2></div>
+  <div class="table-container" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Vehicle</th><th>Plate Number</th><th>Reservations</th><th>Total Booking Value</th></tr></thead>
+      <tbody>
+        {% for row in most_reserved_cars %}
+        <tr>
+          <td><strong>{{ row.car__brand }} {{ row.car__model }}</strong></td>
+          <td>{{ row.car__plate_number }}</td>
+          <td>{{ row.cnt }}</td>
+          <td style="color:var(--gold-light);">EGP {{ row.val|default:0|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4"><div class="empty-state" style="padding:20px;"><p style="margin:0;">No reservation records match the selected filters.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/bi_charts.js' %}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const d = {{ charts_json|safe }};
+    LuxuryBI.renderLine("chartResMonth", d.monthLabels, d.monthCounts, "Reservations");
+    LuxuryBI.renderDoughnut("chartResStatus", d.statusLabels, d.statusCounts);
+    LuxuryBI.renderBar("chartResOffice", d.officeLabels, d.officeCounts, "Reservations");
+    LuxuryBI.renderBar("chartResCategory", d.categoryLabels, d.categoryCounts, "Reservations");
+  });
+</script>
+{% endblock %}
